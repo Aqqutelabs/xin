@@ -28,4 +28,11 @@ $assert($next==='2026-10-05','The next date follows the current occurrence and r
 $limited=$daily;$limited['pattern_json']['occurrence_limit']=2;
 $assert(os_recurrence_next_date($limited,'2026-10-03',2)===null,'The occurrence limit ends the schedule.');
 
+$weeklyProjection=[
+ 'frequency'=>'weekly','starts_on'=>'2026-10-05','ends_on'=>null,'month_end_policy'=>'last_day',
+ 'pattern_json'=>['interval'=>1,'weekdays'=>[1,3,5]]
+];
+$projected=os_recurrence_project_dates($weeklyProjection,'2026-10-05','2026-10-11');
+$assert($projected===['2026-10-05','2026-10-07','2026-10-09'],'Calendar projections include every matching weekly occurrence.');
+
 echo "recurrence domain tests passed\n";

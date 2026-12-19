@@ -57,6 +57,22 @@ function os_recurrence_next_date(array $rule,string $afterDate,int $occurrencesU
     return null;
 }
 
+function os_recurrence_project_dates(array $rule,string $rangeStart,string $rangeEnd,int $occurrencesUsed=0): array {
+    $tz=new DateTimeZone(OS_RECURRENCE_TZ);
+    $start=DateTimeImmutable::createFromFormat('!Y-m-d',$rangeStart,$tz);
+    $end=DateTimeImmutable::createFromFormat('!Y-m-d',$rangeEnd,$tz);
+    if(!$start||!$end||$start>$end)return [];
+
+    $pattern=is_array($rule['pattern_json']??null)?$rule['pattern_json']:(json_decode((string)($rule['pattern_json']??'{}'),true)?:[]);
+    $limit=(int)($pattern['occurrence_limit']??0);
+    $dates=[];
+    for($date=$start;$date<=$end;$date=$date->modify('+1 day')){
+        if($limit&&$occurrencesUsed+count($dates)>=$limit)break;
+        if(os_recurrence_matches($rule,$date))$dates[]=$date->format('Y-m-d');
+    }
+    return $dates;
+}
+
 function os_recurrence_save(PDO $pdo,int $userId,int $taskId,array $input): int {
     $q=$pdo->prepare('SELECT * FROM os_tasks WHERE id=? AND user_id=? LIMIT 1');$q->execute([$taskId,$userId]);$task=$q->fetch();
     if(!$task)throw new InvalidArgumentException('Task not found.');

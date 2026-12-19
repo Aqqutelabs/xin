@@ -321,6 +321,58 @@ try{
   }catch(InvalidArgumentException $error){if($pdo->inTransaction())$pdo->rollBack();os_json(['ok'=>false,'error'=>$error->getMessage()],422);}catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
   os_json(['ok'=>true]);
  }
+ if($action==='calendar'&&$method==='GET'){
+  $start=trim((string)($_GET['start']??''));$end=trim((string)($_GET['end']??''));
+  $validDate=static function(string $value):bool{if(!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/',$value,$parts))return false;return checkdate((int)$parts[2],(int)$parts[3],(int)$parts[1]);};
+  if(!$validDate($start)||!$validDate($end)||$start>$end)os_json(['ok'=>false,'error'=>'Choose a valid calendar date range.'],422);
+  if(((new DateTimeImmutable($start,new DateTimeZone(OS_RECURRENCE_TZ)))->diff(new DateTimeImmutable($end,new DateTimeZone(OS_RECURRENCE_TZ))))->days>366)os_json(['ok'=>false,'error'=>'Calendar ranges may not exceed one year.'],422);
+
+  $q=$pdo->prepare("SELECT t.*,p.name project_name,p.color project_color FROM os_tasks t JOIN os_projects p ON p.id=t.project_id WHERE t.user_id=? AND (DATE(t.do_at) BETWEEN ? AND ? OR (t.occurrence_date IS NOT NULL AND t.occurrence_date BETWEEN ? AND ?)) ORDER BY COALESCE(t.do_at,t.occurrence_date),t.id");
+  $q->execute([$userId,$start,$end,$start,$end]);$items=[];
+  foreach($q->fetchAll() as $task){
+   if(in_array($task['source_type'],['recurrence_template'],true))continue;
+   $date=$task['do_at']?substr((string)$task['do_at'],0,10):(string)($task['occurrence_date']??'');
+   if($date<$start||$date>$end)continue;
+   $items[(string)($task['external_task_id']?:'task:'.$task['id'])]=[
+    'id'=>(int)$task['id'],'occurrence_key'=>(string)($task['external_task_id']?:'task:'.$task['id']),
+    'title'=>$task['title'],'notes'=>$task['notes'],'project_name'=>$task['project_name'],'project_color'=>$task['project_color'],
+    'date'=>$date,'time'=>substr((string)($task['do_at']?substr((string)$task['do_at'],11,5):'09:00'),0,5),
+    'duration_minutes'=>(int)($task['estimate_minutes']?:30),'status'=>$task['status'],'completed_at'=>$task['completed_at'],
+    'source_type'=>$task['source_type'],'recurrence_rule_id'=>(int)($task['recurrence_rule_id']??0),
+    'occurrence_date'=>$task['occurrence_date'],'overdue'=>(int)(($task['status']!=='done'&&$task['status']!=='cancelled')&&(($task['due_at']&&$task['due_at']<os_focus_now()->format('Y-m-d H:i:s'))||$date<$start)) 
+   ];
+  }
+
+  $q=$pdo->prepare("SELECT r.*,t.title,t.notes,t.project_id,t.estimate_minutes,t.priority,t.source_type template_source_type,p.name project_name,p.color project_color FROM os_recurrence_rules r JOIN os_tasks t ON t.id=r.template_task_id AND t.user_id=r.user_id JOIN os_projects p ON p.id=t.project_id AND p.user_id=t.user_id WHERE r.user_id=? AND r.status='active'");
+  $q->execute([$userId]);
+  foreach($q->fetchAll() as $rule){
+   $countQ=$pdo->prepare("SELECT COUNT(*) FROM os_tasks WHERE user_id=? AND recurrence_rule_id=? AND source_type='recurrence' AND (status='done' OR (status='cancelled' AND completed_at IS NOT NULL))");
+   $countQ->execute([$userId,$rule['id']]);$used=(int)$countQ->fetchColumn();
+   $pattern=is_array($rule['pattern_json']??null)?$rule['pattern_json']:(json_decode((string)($rule['pattern_json']??'{}'),true)?:[]);
+   foreach(os_recurrence_project_dates($rule,$start,$end,$used) as $date){
+    $key='recurrence:'.$rule['id'].':'.$date;
+    if(isset($items[$key]))continue;
+    $items[$key]=[
+     'id'=>(int)$rule['template_task_id'],'occurrence_key'=>$key,'title'=>$rule['title'],'notes'=>$rule['notes'],
+     'project_name'=>$rule['project_name'],'project_color'=>$rule['project_color'],'date'=>$date,
+     'time'=>substr((string)($rule['time_of_day']?:'09:00:00'),0,5),'duration_minutes'=>(int)($rule['estimate_minutes']?:30),
+     'status'=>'projected','completed_at'=>null,'source_type'=>'recurrence','recurrence_rule_id'=>(int)$rule['id'],
+     'occurrence_date'=>$date,'overdue'=>(int)($date<os_lagos_today())
+    ];
+   }
+  }
+
+  $result=array_values($items);usort($result,static fn(array $a,array $b):int=>[$a['date'],$a['time'],$a['title']]<=>[$b['date'],$b['time'],$b['title']]);
+  os_json(['ok'=>true,'start'=>$start,'end'=>$end,'timezone'=>OS_RECURRENCE_TZ,'activities'=>$result]);
+ }
+ if($action==='task-reschedule'&&$method==='POST'){
+  $id=(int)($input['id']??0);$before=os_owned($pdo,'os_tasks',$id,$userId);if(!$before||in_array($before['status'],['done','cancelled'],true))os_json(['ok'=>false,'error'=>'Open task not found.'],404);
+  $raw=trim((string)($input['do_at']??''));$date=DateTimeImmutable::createFromFormat('Y-m-d\TH:i',$raw,new DateTimeZone(OS_RECURRENCE_TZ));if(!$date)$date=DateTimeImmutable::createFromFormat('Y-m-d H:i:s',$raw,new DateTimeZone(OS_RECURRENCE_TZ));if(!$date)os_json(['ok'=>false,'error'=>'Choose a valid date and time.'],422);
+  $duration=(int)($input['duration_minutes']??$before['estimate_minutes']??30);if($duration<30||$duration%30!==0||$duration>1440)os_json(['ok'=>false,'error'=>'Duration must be in 30-minute increments, from 30 to 1440 minutes.'],422);
+  $bucket=os_do_bucket_for_date($date,(string)$before['do_bucket']);$pdo->beginTransaction();
+  try{$pdo->prepare('UPDATE os_tasks SET do_at=?,do_bucket=?,estimate_minutes=?,updated_at=NOW() WHERE id=? AND user_id=?')->execute([$date->format('Y-m-d H:i:s'),$bucket,$duration,$id,$userId]);$after=os_owned($pdo,'os_tasks',$id,$userId);os_audit($pdo,$userId,'task',$id,'reschedule_occurrence',$before,$after);os_emit_domain_event($pdo,$userId,'task.rescheduled','task',$id,['do_at'=>$date->format(DATE_ATOM),'duration_minutes'=>$duration]);$pdo->commit();}catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
+  os_json(['ok'=>true,'task'=>$after]);
+ }
  if($action==='task-skip'&&$method==='POST'){
   $id=(int)($input['id']??0);$before=os_owned($pdo,'os_tasks',$id,$userId);if(!$before)os_json(['ok'=>false,'error'=>'Task not found.'],404);if($before['source_type']!=='recurrence'||!(int)($before['recurrence_rule_id']??0))os_json(['ok'=>false,'error'=>'Only a recurring occurrence can be skipped.'],422);if(in_array($before['status'],['done','cancelled'],true))os_json(['ok'=>false,'error'=>'This occurrence is already complete or skipped.'],409);
   $pdo->beginTransaction();try{$skippedAt=os_focus_now()->format('Y-m-d H:i:s');$pdo->prepare("UPDATE os_tasks SET status='cancelled',completed_at=?,updated_at=NOW() WHERE id=? AND user_id=?")->execute([$skippedAt,$id,$userId]);os_emit_domain_event($pdo,$userId,'task.skipped','task',$id,['recurrence_rule_id'=>(int)$before['recurrence_rule_id'],'occurrence_date'=>$before['occurrence_date']]);$pdo->commit();}catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
