@@ -94,11 +94,6 @@ if ($pdo) {
             $submittedReference = strtoupper(trim((string) ($_POST['transfer_reference'] ?? '')));
             $submittedAmount = filter_var($_POST['payment_amount'] ?? null, FILTER_VALIDATE_INT);
             $receipt = $_FILES['receipt'] ?? null;
-            $allowedTypes = [
-                'image/jpeg' => 'jpg',
-                'image/png' => 'png',
-                'application/pdf' => 'pdf',
-            ];
 
             if (!$package) {
                 $error = 'Choose a valid credit package.';
@@ -108,58 +103,28 @@ if ($pdo) {
                 $error = 'The transfer reference is invalid. Reload the page and try again.';
             } elseif (!is_array($receipt) || (int) ($receipt['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
                 $error = 'Attach the bank receipt as a JPG, PNG, or PDF.';
-            } elseif ((int) ($receipt['size'] ?? 0) < 1 || (int) $receipt['size'] > 5 * 1024 * 1024) {
-                $error = 'The receipt must be smaller than 5 MB.';
             } else {
-                $temporaryPath = (string) ($receipt['tmp_name'] ?? '');
-                $mime = $temporaryPath !== '' ? (new finfo(FILEINFO_MIME_TYPE))->file($temporaryPath) : false;
-                if (!$mime || !isset($allowedTypes[$mime])) {
-                    $error = 'Only JPG, PNG, and PDF receipts are accepted.';
-                } else {
-                    $uploadDirectory = __DIR__ . '/uploads/bank-receipts';
-                    if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0750, true) && !is_dir($uploadDirectory)) {
-                        $error = 'The receipt could not be stored. Please try again.';
-                    } else {
-                        $storedName = date('YmdHis') . '-' . bin2hex(random_bytes(12)) . '.' . $allowedTypes[$mime];
-                        $storedPath = $uploadDirectory . '/' . $storedName;
-                        if (!move_uploaded_file($temporaryPath, $storedPath)) {
-                            $error = 'The receipt could not be stored. Please try again.';
-                        } else {
-                            try {
-                                $pdo->beginTransaction();
-                                $duplicate = $pdo->prepare('SELECT id FROM credit_transactions WHERE user_id = ? AND reference = ? LIMIT 1 FOR UPDATE');
-                                $duplicate->execute([$userId, $submittedReference]);
-                                if ($duplicate->fetchColumn()) {
-                                    throw new RuntimeException('That transfer reference has already been submitted.');
-                                }
+                $storedReceipt = null;
+                try {
+                    $pdo->beginTransaction();
+                    $storedReceipt = xinng_store_uploaded_file($pdo, $receipt, $userId, 'bank_receipt', null, ['transfer_reference'=>$submittedReference]);
+                    $duplicate = $pdo->prepare('SELECT id FROM credit_transactions WHERE user_id = ? AND reference = ? LIMIT 1 FOR UPDATE');
+                    $duplicate->execute([$userId, $submittedReference]);
+                    if ($duplicate->fetchColumn()) throw new RuntimeException('That transfer reference has already been submitted.');
 
-                                $transaction = $pdo->prepare("INSERT INTO credit_transactions (user_id, type, amount, reason, reference, payment_gateway, payment_amount, payment_currency, status, created_at) VALUES (?, 'purchase', ?, 'Bank transfer awaiting verification', ?, 'bank_transfer', ?, 'NGN', 'pending', NOW())");
-                                $transaction->execute([$userId, (int) $package['credits'], $submittedReference, $submittedAmount]);
-                                $transactionId = (int) $pdo->lastInsertId();
-
-                                $receiptInsert = $pdo->prepare("INSERT INTO bank_transfer_receipts (user_id, credit_transaction_id, package_id, expected_amount, currency, receipt_path, original_filename, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'NGN', ?, ?, 'pending', NOW(), NOW())");
-                                $receiptInsert->execute([
-                                    $userId,
-                                    $transactionId,
-                                    (string) $package['id'],
-                                    $submittedAmount,
-                                    'uploads/bank-receipts/' . $storedName,
-                                    mb_substr(basename((string) ($receipt['name'] ?? 'receipt')), 0, 190),
-                                ]);
-                                $pdo->commit();
-                                header('Location: credits.php?bank_submitted=1');
-                                exit;
-                            } catch (Throwable $exception) {
-                                if ($pdo->inTransaction()) {
-                                    $pdo->rollBack();
-                                }
-                                @unlink($storedPath);
-                                $error = $exception instanceof RuntimeException
-                                    ? $exception->getMessage()
-                                    : 'The receipt could not be submitted. Please try again.';
-                            }
-                        }
-                    }
+                    $transaction = $pdo->prepare("INSERT INTO credit_transactions (user_id, type, amount, reason, reference, payment_gateway, payment_amount, payment_currency, status, created_at) VALUES (?, 'purchase', ?, 'Bank transfer awaiting verification', ?, 'bank_transfer', ?, 'NGN', 'pending', NOW())");
+                    $transaction->execute([$userId, (int)$package['credits'], $submittedReference, $submittedAmount]);
+                    $transactionId = (int)$pdo->lastInsertId();
+                    $receiptInsert = $pdo->prepare("INSERT INTO bank_transfer_receipts (user_id, credit_transaction_id, package_id, expected_amount, currency, receipt_path, original_filename, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'NGN', ?, ?, 'pending', NOW(), NOW())");
+                    $receiptInsert->execute([$userId, $transactionId, (string)$package['id'], $submittedAmount, $storedReceipt['path'], mb_substr(basename((string)($receipt['name'] ?? 'receipt')), 0, 190)]);
+                    xinng_audit_event($pdo, $userId, 'bank_transfer.submitted', 'credit_transaction', (string)$transactionId, null, ['file_id'=>$storedReceipt['id'],'reference'=>$submittedReference]);
+                    $pdo->commit();
+                    header('Location: credits.php?bank_submitted=1');
+                    exit;
+                } catch (Throwable $exception) {
+                    if ($pdo->inTransaction()) $pdo->rollBack();
+                    if (is_array($storedReceipt) && isset($storedReceipt['absolute_path'])) @unlink($storedReceipt['absolute_path']);
+                    $error = $exception instanceof RuntimeException ? $exception->getMessage() : 'The receipt could not be submitted. Please try again.';
                 }
             }
         }

@@ -7,8 +7,11 @@ require_once __DIR__ . '/includes/workspace-search.php';
 // Load simple .env file if present (KEY=VALUE lines). This is a tiny loader
 // to avoid requiring external libraries like vlucas/phpdotenv for local setups.
 function xinng_load_dotenv(string $path): void {
-	if (!file_exists($path) || !is_readable($path)) return;
-	$lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+	if (!file_exists($path)) return;
+	// On some Windows/XAMPP configurations is_readable() reports false even
+	// though PHP can read the file. Let file() be the authoritative check.
+	$lines = @file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+	if ($lines === false) return;
 	foreach ($lines as $line) {
 		$line = trim($line);
 		if ($line === '' || str_starts_with($line, '#')) continue;
@@ -36,6 +39,8 @@ function xinng_env(string $name, string $fallback = ''): string {
 	if (isset($_SERVER[$name]) && $_SERVER[$name] !== '') return (string)$_SERVER[$name];
 	return $fallback;
 }
+
+require_once __DIR__ . '/includes/platform-services.php';
 
 // QR Link Manager Configuration
 // Change these before uploading publicly.
@@ -100,6 +105,12 @@ if (!defined('SMTP_SECURE')) define('SMTP_SECURE', 'tls'); // 'tls', 'ssl', or '
 if (!defined('SMTP_FROM')) define('SMTP_FROM', getenv('GMAIL_FROM') ?: '');
 if (!defined('SMTP_FROM_NAME')) define('SMTP_FROM_NAME', $APP_NAME);
 
+// Sendbyte transactional email API. Sandbox keys accept and log requests but
+// do not deliver them; live delivery requires a verified sender domain.
+if (!defined('SENDBYTE_API_KEY')) define('SENDBYTE_API_KEY', xinng_env('SENDBYTE_API_KEY'));
+if (!defined('SENDBYTE_FROM')) define('SENDBYTE_FROM', xinng_env('SENDBYTE_FROM', 'Xinng <notifications@xin.ng>'));
+if (!defined('SENDBYTE_API_URL')) define('SENDBYTE_API_URL', rtrim(xinng_env('SENDBYTE_API_URL', 'https://api.sendbyte.africa'), '/'));
+
 // Try to load Composer autoload if available (for PHPMailer)
 if (file_exists(__DIR__ . '/vendor/autoload.php')) {
 	require_once __DIR__ . '/vendor/autoload.php';
@@ -124,9 +135,56 @@ if (PHP_VERSION_ID >= 70300) {
 	session_set_cookie_params(0, '/; samesite=Lax', '', $secureFlag, true);
 }
 
-// Mailgun configuration (optional)
-if (!defined('MAILGUN_DOMAIN')) define('MAILGUN_DOMAIN', 'sandbox86f58c84abe349d2a0d0bd4a4c6c533a.mailgun.org');
-if (!defined('MAILGUN_API_KEY')) define('MAILGUN_API_KEY', getenv('MAILGUN_API_KEY') ?: '');
+// Mailgun configuration (optional fallback)
+if (!defined('MAILGUN_DOMAIN')) define('MAILGUN_DOMAIN', xinng_env('MAILGUN_DOMAIN'));
+if (!defined('MAILGUN_API_KEY')) define('MAILGUN_API_KEY', xinng_env('MAILGUN_API_KEY'));
+
+function send_mail_sendbyte_api(string $to, string $subject, string $body, bool $isHtml = false, string $idempotencyKey = ''): bool {
+	if (SENDBYTE_API_KEY === '' || SENDBYTE_FROM === '') return false;
+	if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+		error_log('Sendbyte refused invalid recipient email');
+		return false;
+	}
+
+	$payload = [
+		'from' => SENDBYTE_FROM,
+		'to' => $to,
+		'subject' => $subject,
+		$isHtml ? 'html' : 'text' => $body,
+	];
+	if ($isHtml) $payload['text'] = trim(strip_tags($body));
+
+	$ch = curl_init(SENDBYTE_API_URL . '/v1/emails');
+	$headers = [
+		'Authorization: Bearer ' . SENDBYTE_API_KEY,
+		'Content-Type: application/json',
+		'Accept: application/json',
+	];
+	if ($idempotencyKey !== '') $headers[] = 'Idempotency-Key: ' . $idempotencyKey;
+	curl_setopt_array($ch, [
+		CURLOPT_RETURNTRANSFER => true,
+		CURLOPT_POST => true,
+		CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+		CURLOPT_HTTPHEADER => $headers,
+		CURLOPT_CONNECTTIMEOUT => 5,
+		CURLOPT_TIMEOUT => 15,
+	]);
+	$response = curl_exec($ch);
+	$error = curl_error($ch);
+	$status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+	curl_close($ch);
+	if ($response === false || $status < 200 || $status >= 300) {
+		$detail = $error !== '' ? $error : ('HTTP ' . $status);
+		if (is_string($response) && $response !== '') {
+			$decoded = json_decode($response, true);
+			$providerMessage = $decoded['error']['message'] ?? null;
+			if (is_string($providerMessage) && $providerMessage !== '') $detail .= ': ' . $providerMessage;
+		}
+		error_log('Sendbyte send failed: ' . $detail);
+		return false;
+	}
+	return true;
+}
 
 function send_mail_smtp(string $to, string $subject, string $body, bool $isHtml = false): bool {
 	// Use PHPMailer if available
@@ -203,12 +261,14 @@ function send_mail_mailgun_api(string $to, string $subject, string $body, bool $
 	return true;
 }
 
-// Unified send_mail helper: prefer Mailgun API, then PHPMailer SMTP, then mail()
-function send_mail(string $to, string $subject, string $body, bool $isHtml = false): bool {
-	// Prefer SMTP (e.g. Gmail) when SMTP credentials are provided; otherwise
-	// fall back to Mailgun API, then local mail(). This ensures explicit
-	// SMTP configuration (GMAIL_USER/GMAIL_PASS or SMTP_USER/SMTP_PASS)
-	// is honoured even if MAILGUN_* variables exist.
+// Unified sender: Sendbyte, configured SMTP, Mailgun, then local PHP mail().
+function send_mail(string $to, string $subject, string $body, bool $isHtml = false, string $idempotencyKey = ''): bool {
+	if (SENDBYTE_API_KEY !== '') {
+		$ok = send_mail_sendbyte_api($to, $subject, $body, $isHtml, $idempotencyKey);
+		if ($ok) return true;
+	}
+
+	// Honour explicitly configured Gmail/SMTP credentials before fallbacks.
 	$smtpUser = getenv('SMTP_USER') ?: (defined('SMTP_USER') ? SMTP_USER : '');
 	$smtpPass = getenv('SMTP_PASS') ?: (defined('SMTP_PASS') ? SMTP_PASS : '');
 	if (!empty($smtpUser) || !empty($smtpPass)) {
@@ -1475,6 +1535,10 @@ function xinng_ensure_password_reset_table(PDO $pdo): void {
 }
 
 function xinng_ensure_communication_tables(PDO $pdo): void {
+	static $ready = [];
+	$key = spl_object_id($pdo);
+	if (isset($ready[$key])) return;
+
 	$pdo->exec("CREATE TABLE IF NOT EXISTS emails_log (
 		id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
 		user_id BIGINT UNSIGNED NULL,
@@ -1520,6 +1584,7 @@ function xinng_ensure_communication_tables(PDO $pdo): void {
 	if (!xinng_table_has_column($pdo, 'notifications', 'read_at')) {
 		try { $pdo->exec('ALTER TABLE notifications ADD COLUMN read_at DATETIME NULL AFTER created_at'); } catch (PDOException $e) {}
 	}
+	$ready[$key] = true;
 }
 
 function xinng_log_email(PDO $pdo, ?int $userId, string $email, string $eventType, string $subject, string $status = 'queued', ?string $providerMessageId = null, ?string $errorMessage = null): int {
@@ -1545,7 +1610,7 @@ function xinng_send_transactional_email(?int $userId, string $email, string $eve
 	}
 	xinng_ensure_communication_tables($pdo);
 	$logId = xinng_log_email($pdo, $userId, $email, $eventType, $subject, 'queued');
-	$ok = send_mail($email, $subject, $body, $isHtml);
+	$ok = send_mail($email, $subject, $body, $isHtml, 'xinng-email-' . $logId);
 	if ($ok) {
 		$stmt = $pdo->prepare('UPDATE emails_log SET status = ?, sent_at = NOW(), error_message = NULL WHERE id = ?');
 		$stmt->execute(['sent', $logId]);
@@ -1560,7 +1625,9 @@ function xinng_create_notification(PDO $pdo, int $userId, string $type, string $
 	xinng_ensure_communication_tables($pdo);
 	$stmt = $pdo->prepare('INSERT INTO notifications (user_id, type, title, message, action_url, is_read, created_at) VALUES (?, ?, ?, ?, ?, FALSE, NOW())');
 	$stmt->execute([$userId, $type, $title, $message, $actionUrl]);
-	return (int)$pdo->lastInsertId();
+	$notificationId = (int)$pdo->lastInsertId();
+	try { xinng_audit_event($pdo, $userId, 'notification.created', 'notification', (string)$notificationId, null, ['type'=>$type]); } catch (Throwable $e) { error_log('Notification audit failed: ' . $e->getMessage()); }
+	return $notificationId;
 }
 
 function xinng_get_notifications(PDO $pdo, int $userId, int $limit = 20): array {
@@ -1583,10 +1650,12 @@ function xinng_mark_notification_read(PDO $pdo, int $userId, ?int $notificationI
 	if ($notificationId !== null && $notificationId > 0) {
 		$stmt = $pdo->prepare('UPDATE notifications SET is_read = TRUE, read_at = NOW() WHERE user_id = ? AND id = ?');
 		$stmt->execute([$userId, $notificationId]);
+		try { xinng_audit_event($pdo, $userId, 'notification.read', 'notification', (string)$notificationId); } catch (Throwable $e) { error_log('Notification audit failed: ' . $e->getMessage()); }
 		return;
 	}
 	$stmt = $pdo->prepare('UPDATE notifications SET is_read = TRUE, read_at = NOW() WHERE user_id = ? AND is_read = FALSE');
 	$stmt->execute([$userId]);
+	try { xinng_audit_event($pdo, $userId, 'notification.read_all', 'notification'); } catch (Throwable $e) { error_log('Notification audit failed: ' . $e->getMessage()); }
 }
 
 function xinng_send_welcome_email(int $userId, string $email, string $name): bool {

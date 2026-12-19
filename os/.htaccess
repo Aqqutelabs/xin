@@ -1,0 +1,2 @@
+RewriteEngine On
+RewriteRule ^projects/([0-9]+)/?$ index.php?project=$1 [QSA,L]

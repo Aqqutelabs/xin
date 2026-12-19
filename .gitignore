@@ -1,5 +1,10 @@
 # Environment files
 .env
+os/.backups/
+os/private/chronicle.json
+os/private/chronicle.json.lock
+os/portfolio-reconciliation-report.json
+os/skills-life-goals-reconciliation-report.json
 .env.*
 !.env.example
 
@@ -48,4 +53,3 @@ uploads/**
 # Archive exports should never be committed.
 *.zip
 *.ZIP
-

@@ -1,0 +1,60 @@
+{
+  "source_key": "portfolio_20261103",
+  "snapshot_date": "2026-11-03",
+  "timezone": "Africa/Lagos",
+  "mode": "dry_run_fixture",
+  "authority": {"xing_tracker": "external_authoritative", "write_back": false, "cutover_approved": false},
+  "scope": {"tasks_only": true, "finance_changes": false, "goal_progress_from_tasks": false},
+  "state_mapping": {"P0": "todo", "P1": "backlog", "P2": "backlog", "in_progress_by_import": false},
+  "projects": [
+    {"rank": 1, "canonical": "Ofissa", "proposed_label": "Ofissa — Commercial Operations", "action": "REUSE"},
+    {"rank": 2, "canonical": "Aqqute", "proposed_label": "Aqqute — Clients & Delivery", "action": "REUSE"},
+    {"rank": 3, "canonical": "Nonagon", "proposed_label": "Nonagon — Equipment OS & Marketplace", "action": "REUSE"},
+    {"rank": 4, "canonical": "Xing", "aliases": ["Xinng"], "proposed_label": "Xing / Xinng — Event Platform & Roadmap", "action": "REUSE"},
+    {"rank": 5, "canonical": "Oil & Gas Playbook", "proposed_label": "Oil & Gas Playbook — Writing & Publication", "action": "CONFLICT"},
+    {"rank": 6, "canonical": "Flox Migration & Setup", "temporary": true, "action": "CONFLICT"}
+  ],
+  "goals_context_only": [
+    {"key": "eunice-canada", "title": "Fund Eunice's Canada move", "target": "January 2027", "action": "CONFLICT", "reason": "Live goal ID unavailable; never create from fixture alone."},
+    {"key": "50-million", "existing_id_evidence": 1, "title": "50 Million", "proposed_target": "May 2027", "action": "UPDATE", "approval_required": true},
+    {"key": "learn-certify", "title": "Learn & Certify", "action": "CONFLICT"},
+    {"key": "audience-growth", "existing_id_evidence": 20, "title": "Get 10,000 Followers Across Socials (Aquila)", "action": "REUSE"},
+    {"key": "build-10-websites", "title": "Build 10 Websites", "action": "CONFLICT", "preserve_progress": "2/10", "proposed_status": "paused_or_historical"}
+  ],
+  "tasks": [
+    {"order":1,"priority":"P0","project":"Ofissa","stable_key":"portfolio_20261103:task:ofissa:review-deals-and-leads","title":"Review all current deals and leads; reconcile compiled contact list","action":"CONFLICT"},
+    {"order":2,"priority":"P0","project":"Ofissa","stable_key":"portfolio_20261103:task:ofissa:follow-up-qualified-prospects","title":"Follow up with highest-priority qualified prospects","action":"CONFLICT"},
+    {"order":3,"priority":"P0","project":"Ofissa","stable_key":"portfolio_20261103:task:ofissa:progress-pce-documents","title":"Progress outstanding PCE quotations, POs and proposals","action":"CONFLICT"},
+    {"order":4,"priority":"P0","project":"Aqqute","stable_key":"portfolio_20261103:task:aqqute:review-open-delivery","title":"Review outstanding client deliverables, invoices and unresolved support issues","action":"CONFLICT"},
+    {"order":5,"priority":"P0","project":"Aqqute","stable_key":"portfolio_20261103:task:aqqute:recurring-service-shortlist","title":"Create and execute a shortlist of recurring-service prospects","action":"CONFLICT"},
+    {"order":6,"priority":"P0","project":"Aqqute","stable_key":"portfolio_20261103:task:aqqute:higher-value-offers","title":"Prepare and pitch higher-value software development offers","action":"CONFLICT"},
+    {"order":7,"priority":"P0","project":"Nonagon","stable_key":"portfolio_20261103:task:nonagon:marketplace-payments","title":"Complete marketplace payment integration","action":"CONFLICT"},
+    {"order":8,"priority":"P0","project":"Nonagon","stable_key":"portfolio_20261103:task:nonagon:test-marketplace-flow","title":"Test one complete equipment marketplace flow","action":"CONFLICT"},
+    {"order":9,"priority":"P0","project":"Xing","stable_key":"portfolio_20261103:task:xing:audit-event-module","title":"Audit the already launched Event module","action":"CONFLICT","source_authority":"xing_tracker"},
+    {"order":10,"priority":"P0","entity_type":"sidequest","project":"Safer — Drug Identification","stable_key":"portfolio_20261103:sidequest:safer:nafdac-letter","title":"Verify addressee and prepare the requested NAFDAC letter after partner's NDLEA meeting","action":"CONFLICT","time_boxed":true},
+    {"order":11,"priority":"P1","project":"Nonagon","stable_key":"portfolio_20261103:task:nonagon:vendor-onboarding","title":"Continue vendor onboarding and equipment listing verification","action":"CONFLICT"},
+    {"order":12,"priority":"P1","project":"Nonagon","stable_key":"portfolio_20261103:task:nonagon:agents-workflow","title":"Define and activate marketplace agents workflow","action":"CONFLICT"},
+    {"order":13,"priority":"P1","project":"Nonagon","stable_key":"portfolio_20261103:task:nonagon:ofissa-pilot","title":"Review existing Equipment OS and specify a small Ofissa pilot","action":"CONFLICT"},
+    {"order":14,"priority":"P1","project":"Nonagon","stable_key":"portfolio_20261103:task:nonagon:test-saas-onboarding","title":"Test the equipment management SaaS onboarding experience","action":"CONFLICT"},
+    {"order":15,"priority":"P1","project":"Xing","stable_key":"portfolio_20261103:task:xing:onboard-event-organizers","title":"Onboard organizers to the launched Event product","action":"CONFLICT","source_authority":"xing_tracker"},
+    {"order":16,"priority":"P1","project":"Xing","stable_key":"portfolio_20261103:task:xing:next-approved-milestone","title":"Resume the NEXT approved development milestone from existing Xing tracker","action":"LINK","source_authority":"xing_tracker","milestone_gate_required":true},
+    {"order":17,"priority":"P1","project":"Aqqute","stable_key":"portfolio_20261103:task:aqqute:delivery-owners","title":"Assign delivery/support owners and clear handoff instructions","action":"CONFLICT"},
+    {"order":18,"priority":"P2","project":"Oil & Gas Playbook","stable_key":"portfolio_20261103:task:playbook:scope-release-plan","title":"Reconcile manuscript status and decide a realistic edition scope and release plan","action":"CONFLICT"},
+    {"order":19,"priority":"P2","project":"Oil & Gas Playbook","stable_key":"portfolio_20261103:task:playbook:interviews","title":"Reconcile existing interviews and conduct remaining essential interviews","action":"CONFLICT"},
+    {"order":20,"priority":"P2","project":"Oil & Gas Playbook","stable_key":"portfolio_20261103:task:playbook:production","title":"Finish chapters, fact-checking, editing, technical review and publication tasks","action":"CONFLICT"},
+    {"order":21,"priority":"P2","project":"Nonagon","stable_key":"portfolio_20261103:task:nonagon:insight-content","title":"Continue Nonagon Insight and industry content workflow","action":"CONFLICT","preserve_recurrence_identity":true},
+    {"order":22,"priority":"P2","project":"Marketing / linked projects","stable_key":"portfolio_20261103:task:marketing:audience-content","title":"Maintain prioritized audience-content tasks","action":"CONFLICT","preserve_recurrence_identity":true},
+    {"order":23,"priority":"P2","project":"Ofissa","stable_key":"portfolio_20261103:task:ofissa:memberships-compliance","title":"Review NAPE, PETAN, NCEC and DUNS statuses","action":"CONFLICT"},
+    {"order":24,"priority":"P2","project":"Learning","stable_key":"portfolio_20261103:task:learning:choose-pathway","title":"Choose one immediate certification/learning pathway","action":"CONFLICT"}
+  ],
+  "owner_reported_completed": [
+    {"scope":"Ofissa","title":"Compiled contacts","action":"UPDATE_EXISTING_ONLY","reported_completed_on":"2026-11-03"},
+    {"scope":"Ofissa","title":"Office repairs","action":"UPDATE_EXISTING_ONLY","reported_completed_on":"2026-11-03","do_not_merge_with":"Type up office repairs"},
+    {"scope":"Xing","title":"Event","action":"UPDATE_EXISTING_ONLY","reported_completed_on":"2026-11-03"},
+    {"scope":"Xing","title":"Launch Xing","action":"UPDATE_EXISTING_ONLY","reported_completed_on":"2026-11-03"},
+    {"scope":"Aqqute","title":"Medcon website","action":"UPDATE_EXISTING_ONLY","reported_completed_on":"2026-11-03"},
+    {"scope":"Aqqute","title":"PH Igbo Fest website","action":"UPDATE_EXISTING_ONLY","reported_completed_on":"2026-11-03"}
+  ],
+  "never_activate": ["Nano game before Xing milestone gate", "SuperSwaps", "Vertical", "standalone Alaigbo development"],
+  "blocking_reason": "Live MySQL unavailable; existing IDs, exact matches, current states, tracker mappings, recurrence IDs, and archive candidates cannot be verified."
+}

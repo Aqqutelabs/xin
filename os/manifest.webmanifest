@@ -1,0 +1,17 @@
+{
+  "name": "Flox Personal Execution OS",
+  "short_name": "Flox",
+  "description": "Goals, grounded planning, focus and reliable resumption.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F8F5",
+  "theme_color": "#D8F44E",
+  "orientation": "portrait-primary",
+  "icons": [
+    {"src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "icons/maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable"}
+  ]
+}
+

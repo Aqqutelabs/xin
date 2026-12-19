@@ -1,0 +1,19 @@
+{
+  "product": "Flox",
+  "updated_at": "2026-10-29",
+  "source": ["../prd.md", "../design.md"],
+  "steps": [
+    {"id":"FLOX-001","roadmap_step":1,"status":"partial","completed":["authenticated local boot","isolated os_* schema","audit events","PWA shell"],"remaining":["formal migrations","backup and restore proof","automated auth and ownership tests"]},
+    {"id":"FLOX-002","roadmap_step":2,"status":"partial","completed":["responsive app shell","command palette","Today shell","server-only Gemini adapter","bounded read context","durable chat messages"],"remaining":["streaming","typed read result cards","chat fixtures and permission tests"]},
+    {"id":"FLOX-003","roadmap_step":3,"status":"partial","completed":["goal creation","side quest separation","initial goal version","audit creation events"],"remaining":["goal edit and lifecycle","typed metrics","promotion commitment gate","E2E tests"]},
+    {"id":"FLOX-004","roadmap_step":4,"status":"partial","completed":["native projects","native tasks","separate Home and To Do surfaces","Now/Today/Tomorrow capacity rules","week/month/quarter/year task horizons","independent task do-dates and deadlines","task EDA minutes","task cost and project cost rollup","replaceable task-backed Now focus","daily plan snapshots","goal-task links","direct-link Project Details","editable project overview","project next action","project task context","project milestones","project notes resources and decisions","project progress and activity"],"remaining":["scoring policy","score explanations","golden fixtures","board and cycle views","authenticated Project Details browser coverage"]},
+    {"id":"FLOX-005","roadmap_step":5,"status":"not_started"},
+    {"id":"FLOX-006","roadmap_step":6,"status":"not_started"},
+    {"id":"FLOX-007","roadmap_step":7,"status":"partial","completed":["durable task-linked Pomodoro state machine","15-minute duration validation","pause and resume intervals","end session","Shift Focus reasons and destinations","explicit Done with idempotent completion events","Tasks Slayed","Focus Today with midnight allocation","96-slot day clock","fixed subtle quarter-hour chime","cross-tab timer locking","refresh and expiry recovery","validated chat focus commands","domain clock tests"],"remaining":["authenticated browser interaction suite","external tracker write-back adapters","long-duration multi-device soak test"]},
+    {"id":"FLOX-008","roadmap_step":8,"status":"partial","completed":["skills inventory CRUD with goal and project links","versioned XP formula policies","authoritative os_skill_xp_events ledger with reversals","time-based practice XP with daily cap and explicit override","non-double-counted focus session skill allocation","rubric-graded deliverable evidence (5-25 XP)","competency assessments separated from raw XP (10-50 XP)","8-week practice time chart and skill detail workspace","task-to-skill XP attribution and reopen reversal","domain and transactional integration tests"],"remaining":["authenticated browser E2E suite"]},
+    {"id":"FLOX-009","roadmap_step":9,"status":"not_started"},
+    {"id":"FLOX-010","roadmap_step":10,"status":"not_started"},
+    {"id":"FLOX-011","roadmap_step":11,"status":"not_started"},
+    {"id":"FLOX-012","roadmap_step":12,"status":"partial","completed":["day/week/month/year Insights periods","effort/execution/outcome measures","historical execution trend","core and side-quest project resource allocation","goal, skills, projects and finance drilldowns","private browser-generated evidence review with record links"],"remaining":["historical score policy and owner-accepted review cadence","Gemini review with explicit privacy design","authenticated browser coverage"]}
+  ]
+}

@@ -8,9 +8,9 @@ const TRAINS = [
     {title:'Consolidate desktop, mobile and permission-aware navigation',description:'Use one shared navigation definition on every workspace page, retain the current user-owned product areas, and use the active workspace role for workspace-management controls.',acceptance:'Desktop uses one retractable sidebar; mobile opens that same sidebar as an accessible drawer with a backdrop and Escape support; active links and page subnavigation stay consistent; workspace switching remains available to active members while management is not rendered for roles without the relevant permission; navigation policy checks pass.',refs:'includes/workspace-navigation.php; includes/workspace-sidebar.php; includes/workspace-header-utilities.php; assets/css/workspace-sidebar.css; tests/workspace_navigation_test.php',priority:'Critical',dependency:'XNG-003',status:'Done'},
     {title:'Build authorized cross-product global search',description:'Search pages, short links and QR codes from the shared workspace header without exposing records outside the signed-in user’s authorized scope.',acceptance:'Search requires an authenticated session, uses parameterized queries, returns only user-owned records while products remain user-owned, limits results, and provides a keyboard-accessible header dialog.',refs:'workspace_search.php; includes/workspace-search.php; includes/workspace-header-utilities.php; assets/css/workspace-floating.css',priority:'Critical',dependency:'XNG-004',status:'Done'},
     {title:'Create cross-product dashboard activity views',description:'Add a concise recent activity feed to Overview using only the user’s own records.',acceptance:'The dashboard shows recent page/link/QR updates with owned links only, handles an empty workspace, and keeps existing performance metrics intact.',refs:'dashboard.php; includes/workspace-search.php; assets/css/dashboard-overview.css',priority:'High',dependency:'XNG-005',status:'Done'},
-    'Standardize files, media, notifications and audit services',
-    'Introduce versioned database migration discipline',
-    'Add background jobs, schedules and provider adapters',
+    {title:'Standardize files, media, notifications and audit services',description:'Provide shared upload policy, canonical file metadata, notification operations and immutable audit events for every product train.',acceptance:'QR logos and private bank receipts use one MIME/size/visibility-controlled upload service; files have canonical metadata; unsafe SVG content is rejected; notification create/read actions and sensitive file actions are auditable; shared-service database tests pass.',refs:'includes/platform-services.php; migrations/202610260001_shared_platform_services.php; edit_qr_code.php; credits.php; config.php; tests/platform_services_test.php',priority:'Critical',dependency:'XNG-006',status:'Done'},
+    {title:'Introduce versioned database migration discipline',description:'Replace ad-hoc deployment schema changes with ordered, immutable, checksummed migrations that can be run safely from the command line.',acceptance:'The CLI runner serializes execution with a database lock, records version/checksum/duration, applies each migration once, rejects changed applied migrations, is inaccessible over HTTP and passes an idempotent second run.',refs:'migrate.php; includes/migrations.php; migrations/; tests/platform_services_test.php',priority:'Critical',dependency:'XNG-007',status:'Done'},
+    {title:'Add background jobs, schedules and provider adapters',description:'Provide a shared asynchronous execution spine with atomic job claiming, scheduled dispatch, retries, dead-letter state, stale-lock recovery and idempotent external-provider operations.',acceptance:'CLI-only workers claim jobs exactly once, due schedules enqueue deduplicated work, transient failures retry with bounded backoff, exhausted work becomes dead, stale locks recover, provider calls require idempotency keys, weekly analytics runs through the shared scheduler, and database-backed tests pass.',refs:'includes/background-jobs.php; services/ProviderAdapter.php; worker.php; migrations/202610260002_jobs_schedules_providers.php; docs/background-jobs.md; tests/background_jobs_test.php',priority:'Critical',dependency:'XNG-008',status:'Done'},
     'Verify workspace isolation, accessibility and release controls'
   ]},
   {key:'presence',code:'B',name:'Presence',summary:'Pages, short links and QR experiences',owner:'Presence Squad',color:'#d7ebff',tasks:[
@@ -23,7 +23,8 @@ const TRAINS = [
     'Complete QR styling, logo and error-correction controls',
     'Generate reliable PNG, SVG and print-ready outputs',
     'Deliver anonymous QR result and email-unlock flow',
-    'Validate scan attribution, privacy and abuse prevention'
+    'Validate scan attribution, privacy and abuse prevention',
+    ...(window.XINNG_PAGES_ROADMAP?.tasks||[])
   ]},
   {key:'audience',code:'C',name:'Audience',summary:'Contacts, companies, lists, forms and lead capture',owner:'Audience Squad',color:'#f0dafa',tasks:[
     'Create the canonical contact and contact-method schema',
@@ -62,6 +63,17 @@ const TRAINS = [
     'Add monitoring, cost controls and mobile operations'
   ]},
   {key:'pr',code:'F',name:'PR & publishers',summary:'PR workflow, publisher marketplace and reporting',owner:'PR Squad',color:'#ffe8a8',tasks:[
+    {
+      id:'PR-WP01',
+      milestone:'WordPress foundation',
+      title:'Build the Xinng publisher WordPress plugin',
+      description:'Deliver the WordPress integration before the rest of Train F so publishers can securely receive Xinng PR requests, scaffold reviewable draft posts, publish approved content and return evidence and analytics to Xinng.',
+      acceptance:'An authorized publisher can connect one or more WordPress sites, receive an assigned PR request, scaffold a draft post without publishing it, review or edit it in WordPress, publish only after the required approval, and return the canonical URL, publication time, status and permitted analytics to Xinng. Authentication, permissions, signatures, retries, duplicate-event protection, disconnect and failure recovery are verified.',
+      refs:'XINNGPRDfull.md §22; WordPress plugin package; PR API; publisher site connections; webhook and analytics contracts',
+      priority:'Critical',
+      dependency:'Shared identity, publisher ownership, API authentication and media contracts',
+      status:'To do'
+    },
     'Build PR dashboard and performance overview',
     'Create campaign-linked and standalone release briefs',
     'Implement development, review and approval workflow',
@@ -220,13 +232,14 @@ function TRAIN_DEFS(){
     const item=typeof definition==='string'?{title:definition}:definition;
     const title=item.title;
     const start=new Date('2026-10-19T00:00:00');
-    start.setDate(start.getDate()+trainIndex*7+index*3);
+    start.setDate(start.getDate()+(item.cycleOrder!==undefined?item.cycleOrder*14:trainIndex*7+index*3));
     const due=new Date(start); due.setDate(due.getDate()+7);
     const initial=item.status||(index===0&&['platform','presence','communications','creator'].includes(train.key)?'In progress':'To do');
     const fallbackPhaseIndex=Math.min(phaseNames.length-1,Math.floor(index/2));
     const phaseName=item.milestone||phaseNames[fallbackPhaseIndex];
     tasks.push({
-      id:`XNG-${String(number).padStart(3,'0')}`,
+      ...item,
+      id:item.id||`XNG-${String(number).padStart(3,'0')}`,
       train:train.key,trainCode:train.code,trainName:train.name,
       phase:`${train.key}-${String(phaseName).toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,
       phaseName,
@@ -236,9 +249,9 @@ function TRAIN_DEFS(){
       owner:train.owner,priority:item.priority||priorities[index]||'Medium',status:initial,
       start:dateLabel(start),due:dateLabel(due),
       dependency:item.dependency||(index===0?(trainIndex===0?'None':`Train ${String.fromCharCode(64+trainIndex)} foundation`):`XNG-${String(number-1).padStart(3,'0')}`),
-      notes:'',subtasks:[]
+      notes:'',subtasks:item.subtasks||[]
     });
-    tasks[tasks.length-1].subtasks=buildSubtasks(tasks[tasks.length-1]);
+    if(!tasks[tasks.length-1].subtasks.length)tasks[tasks.length-1].subtasks=buildSubtasks(tasks[tasks.length-1]);
     number++;
   }));
 }
@@ -249,6 +262,8 @@ const TRACKER_MIGRATIONS_STORAGE='xinng-master-tracker-migrations';
 const trackerMigrations=JSON.parse(localStorage.getItem(TRACKER_MIGRATIONS_STORAGE)||'{}');
 const completeXng002Migration=!trackerMigrations['xng-002-complete-v1'];
 const completeXng003Migration=!trackerMigrations['xng-003-complete-v1'];
+const completeXng007008Migration=!trackerMigrations['xng-007-008-complete-v1'];
+const completeXng009Migration=!trackerMigrations['xng-009-complete-v1'];
 tasks.forEach((task,index)=>{
   const stored=saved[task.id];
   if(task.id==='XNG-002'&&completeXng002Migration)return;
@@ -257,12 +272,22 @@ tasks.forEach((task,index)=>{
     tasks[index]={...task,status:'Done',notes:stored?.notes&&stored.notes!==previousNote?stored.notes:'RBAC policy checks and database-backed workspace isolation checks passed.',subtasks:task.subtasks.map(subtask=>({...subtask,done:true}))};
     return;
   }
+  if(['XNG-007','XNG-008'].includes(task.id)&&completeXng007008Migration){
+    tasks[index]={...task,status:'Done',notes:'Shared platform services and checksum-tracked database migrations implemented and verified.',subtasks:task.subtasks.map(subtask=>({...subtask,done:true}))};
+    return;
+  }
+  if(task.id==='XNG-009'&&completeXng009Migration){
+    tasks[index]={...task,status:'Done',notes:'Shared jobs, schedules, retry/dead-letter handling and provider adapter contracts implemented and verified.',subtasks:task.subtasks.map(subtask=>({...subtask,done:true}))};
+    return;
+  }
   if(!stored)return;
   const storedSubtasks=stored.subtasks||{};
   tasks[index]={...task,status:stored.status||task.status,notes:stored.notes||'',subtasks:task.subtasks.map(subtask=>({...subtask,done:Boolean(storedSubtasks[subtask.id])}))};
 });
 if(completeXng002Migration){trackerMigrations['xng-002-complete-v1']=true;localStorage.setItem(TRACKER_MIGRATIONS_STORAGE,JSON.stringify(trackerMigrations));}
 if(completeXng003Migration){trackerMigrations['xng-003-complete-v1']=true;localStorage.setItem(TRACKER_MIGRATIONS_STORAGE,JSON.stringify(trackerMigrations));}
+if(completeXng007008Migration){trackerMigrations['xng-007-008-complete-v1']=true;localStorage.setItem(TRACKER_MIGRATIONS_STORAGE,JSON.stringify(trackerMigrations));}
+if(completeXng009Migration){trackerMigrations['xng-009-complete-v1']=true;localStorage.setItem(TRACKER_MIGRATIONS_STORAGE,JSON.stringify(trackerMigrations));}
 
 let activeTask=null;
 let currentView='list';
@@ -353,7 +378,8 @@ function openTask(id){
   $('#dialogCode').textContent=`${activeTask.id} · Train ${activeTask.trainCode}`;
   $('#dialogTitle').textContent=activeTask.title;
   $('#dialogDescription').textContent=activeTask.description;
-  $('#dialogMeta').innerHTML=[['Train',activeTask.trainName],['Owner',activeTask.owner],['Priority',activeTask.priority],['Milestone',activeTask.phaseName],['Due',activeTask.due],['Dependencies',activeTask.dependency],['Acceptance criteria',activeTask.acceptance],['Files / modules',activeTask.refs]].map(([term,value])=>`<div><dt>${term}</dt><dd>${value}</dd></div>`).join('');
+  const standardMeta=[['Train',activeTask.trainName],['Owner',activeTask.owner],['Priority',activeTask.priority],['Milestone',activeTask.phaseName],['Planned cycle',activeTask.cycle],['Timeline placement',activeTask.timeline],['Due',activeTask.due],['Dependencies',activeTask.dependency],['Objective',activeTask.objective],['User story',activeTask.userStory],['Functional requirements',activeTask.functional],['Technical requirements',activeTask.technical],['Frontend',activeTask.frontend],['Backend',activeTask.backend],['Database',activeTask.database],['Integrations',activeTask.integrations],['Security',activeTask.security],['Analytics',activeTask.analytics],['Accessibility',activeTask.accessibility],['Error states',activeTask.errorStates],['Acceptance criteria',activeTask.acceptance],['Testing',activeTask.testing],['Affected files / modules',activeTask.files||activeTask.refs],['References',activeTask.refs]];
+  $('#dialogMeta').innerHTML=standardMeta.filter(([,value])=>value).map(([term,value])=>`<div><dt>${term}</dt><dd>${value}</dd></div>`).join('');
   $('#dialogStatus').value=activeTask.status;
   $('#dialogNotes').value=activeTask.notes||'';
   renderDialogSubtasks();

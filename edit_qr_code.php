@@ -70,41 +70,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$logoPath = $qr['logo_path'] ?? null;
 		$logoUpload = $_FILES['logo_file'] ?? null;
 		if (is_array($logoUpload) && ($logoUpload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-			$uploadError = (int)($logoUpload['error'] ?? UPLOAD_ERR_NO_FILE);
-			if ($uploadError !== UPLOAD_ERR_OK) {
-				$uploadMessages = [
-					UPLOAD_ERR_INI_SIZE => 'The logo is larger than the server upload limit.',
-					UPLOAD_ERR_FORM_SIZE => 'The logo is too large.',
-					UPLOAD_ERR_PARTIAL => 'The logo upload was interrupted. Try again.',
-					UPLOAD_ERR_NO_TMP_DIR => 'The server upload folder is unavailable.',
-					UPLOAD_ERR_CANT_WRITE => 'The server could not save the logo file.',
-					UPLOAD_ERR_EXTENSION => 'The server blocked the logo upload.',
-				];
-				$errors[] = $uploadMessages[$uploadError] ?? 'The logo could not be uploaded.';
-			} elseif (!is_uploaded_file((string)$logoUpload['tmp_name'])) {
-				$errors[] = 'The logo upload could not be verified. Try again.';
-			} elseif ((int)($logoUpload['size'] ?? 0) > 5 * 1024 * 1024) {
-				$errors[] = 'Logo files must be 5 MB or smaller.';
-			} else {
-				$mime = function_exists('mime_content_type') ? mime_content_type($logoUpload['tmp_name']) : '';
-				$extension = strtolower(pathinfo((string)$logoUpload['name'], PATHINFO_EXTENSION));
-				$allowedMime = in_array($mime, ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'], true);
-				$allowedSvg = $extension === 'svg' && in_array($mime, ['text/plain', 'text/xml', 'application/xml', ''], true);
-				if (!$allowedMime && !$allowedSvg) {
-					$errors[] = 'Logo must be PNG, JPG, WEBP, or SVG.';
-				} else {
-				$dir = __DIR__ . '/uploads/qr-logos';
-				if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
-					$errors[] = 'The server logo folder is not writable.';
-				}
-				$ext = $extension ?: 'png';
-				$name = 'qr-' . $id . '-' . bin2hex(random_bytes(4)) . '.' . preg_replace('/[^a-z0-9]/', '', $ext);
-				if (!$errors && move_uploaded_file($logoUpload['tmp_name'], $dir . '/' . $name)) {
-					$logoPath = 'uploads/qr-logos/' . $name;
-				} elseif (!$errors) {
-					$errors[] = 'Unable to save logo upload.';
-				}
-				}
+			try {
+				$storedLogo = xinng_store_uploaded_file($pdo, $logoUpload, $user_id, 'qr_logo', null, ['qr_code_id'=>$id]);
+				$logoPath = $storedLogo['path'];
+			} catch (Throwable $uploadException) {
+				$errors[] = $uploadException->getMessage();
 			}
 		}
 

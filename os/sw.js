@@ -1,0 +1,6 @@
+const CACHE='flox-os-v34';
+const ROOT=new URL('./',self.location.href).pathname;
+const SHELL=[ROOT,ROOT+'assets/app.css?v=17',ROOT+'assets/task-detail-view.css?v=13',ROOT+'assets/project-detail.css?v=1',ROOT+'assets/finance.css?v=2',ROOT+'assets/skills.css?v=1',ROOT+'assets/chat-notes.css?v=2',ROOT+'assets/insights.css?v=1',ROOT+'assets/app.js?v=25',ROOT+'assets/finance.js?v=2',ROOT+'assets/skills.js?v=1',ROOT+'assets/insights.js?v=1',ROOT+'manifest.webmanifest',ROOT+'icons/icon.svg',ROOT+'icons/maskable.svg'];
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',event=>{const url=new URL(event.request.url);if(url.origin!==location.origin||!url.pathname.startsWith(ROOT)||url.pathname===ROOT+'api.php'||event.request.method!=='GET')return;event.respondWith(fetch(event.request).then(response=>{const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));return response}).catch(()=>caches.match(event.request).then(response=>response||caches.match(ROOT))))});

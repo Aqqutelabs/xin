@@ -127,6 +127,7 @@ declare(strict_types=1);
     </form>
   </dialog>
 
+  <script src="pages-roadmap.js?v=<?= (int) filemtime(__DIR__ . '/pages-roadmap.js') ?>"></script>
   <script src="tracker.js?v=<?= (int) filemtime(__DIR__ . '/tracker.js') ?>"></script>
 </body>
 </html>

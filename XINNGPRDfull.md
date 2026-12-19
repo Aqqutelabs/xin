@@ -172,6 +172,12 @@ Users can create mobile-first public pages for personal, creator, professional a
 - Page visits and link-click analytics
 - QR code linked to the canonical public page
 
+### Pages design system and experience roadmap
+
+The detailed Pages source of truth is [`pages.md`](pages.md). It expands the existing product through exactly twelve interleaved milestones, P01–P12: visual foundations; media and templates; professional identity; portfolios and corporate pages; Page Decks; guided/document creation; custom domains as the domain-only seventh step; AI composition; widgets; motion; the visual Experience Builder; and gated immersive experiences.
+
+Existing Pages, publishing, themes, analytics, QR/short-link connections, ownership, credits and payment infrastructure are migration baselines. This PRD does not claim that Page Decks, registrar/DNS/TLS automation, professional resume entities, dynamic widgets, motion, scene editing or immersive rendering have shipped. Every roadmap item is represented in the existing master tracker with a stable `Pxx.yy` ID, delivery metadata, dependencies and an interleaved cycle.
+
 ## 9. Short links
 
 - Create, edit, pause and soft-delete links
@@ -367,7 +373,9 @@ Add-ons remain optional, individually priced and visibly separate from the base 
 - View earnings and payouts
 - Receive operational notifications
 
-A WordPress plugin may later support request intake, publishing assistance and analytics; it is not required for the first web release.
+### WordPress publisher plugin — early Train F foundation
+
+The WordPress plugin is delivered before the remaining Train F workflow. It supports authenticated publisher-site connection, PR request intake, safe scaffolding of reviewable WordPress draft posts, approval-aware publishing assistance, canonical publication evidence and permission-scoped analytics. Scaffolding must never silently publish content. The integration requires signed requests/webhooks, least-privilege WordPress capabilities, idempotency, retry and disconnect/revocation handling. Its tracker milestone is `PR-WP01`.
 
 ## 23. PR intelligence expansion
 
@@ -646,6 +654,7 @@ Physical names may differ, but ownership, foreign keys, timestamps, statuses and
 - Dashboard and analytics baseline
 - Transactional communications
 - Migration discipline and critical tests
+- Begin Pages P01 only after the current Pages stabilization gate.
 
 ### Release 1 — Audience and engagement core
 
@@ -656,6 +665,7 @@ Physical names may differ, but ownership, foreign keys, timestamps, statuses and
 - Email campaigns and reporting
 - Inbox foundation
 - Flow Phase 1
+- Interleave Pages P02–P03 with media, identity and profile work.
 
 ### Release 2 — Growth products
 
@@ -664,6 +674,7 @@ Physical names may differ, but ownership, foreign keys, timestamps, statuses and
 - Nano-tasker pilot
 - Creator Calculator Stage 0
 - Event Tracker and conference pilot
+- Interleave Pages P04–P07 with organization, portfolio, deck, document, payment and domain dependencies.
 
 ### Release 3 — Intelligence and expansion
 
@@ -672,6 +683,7 @@ Physical names may differ, but ownership, foreign keys, timestamps, statuses and
 - Creator screenshot extraction and platform adapters
 - Advanced Events modules
 - AI assistance with approval controls
+- Interleave Pages P08–P10 with the AI gateway, Events and Flow work.
 
 ### Release 4 — Enterprise and regulated operations
 
@@ -679,6 +691,7 @@ Physical names may differ, but ownership, foreign keys, timestamps, statuses and
 - Event funding after legal approval
 - High-volume venue-access pilots
 - Advanced narrative and LLM visibility
+- Gate Pages P11–P12 on publishing, security, performance and commercial readiness.
 
 Release labels express dependency order, not fixed calendar promises.
 

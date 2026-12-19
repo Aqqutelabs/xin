@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f4ef">
+  <meta name="description" content="Kyte — simple delivery estimates across Nigeria.">
+  <title>Kyte — Send it across Nigeria</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="Kyte home"><span class="brand-mark" aria-hidden="true">K</span><span>kyte</span></a>
+    <a class="header-link" href="#quote">Get an estimate <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main>
+    <section class="hero" id="quote">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> Delivery, made simple</p>
+        <h1>Send it anywhere<br><em>in Nigeria.</em></h1>
+        <p class="intro">A quick, clear estimate for moving your package from one state to another. No account. No fuss.</p>
+
+        <div class="trust-row" aria-label="Kyte service highlights">
+          <div><strong>36 + FCT</strong><span>States covered</span></div>
+          <div><strong>₦3,000</strong><span>Minimum fare</span></div>
+          <div><strong>1 minute</strong><span>To get a quote</span></div>
+        </div>
+      </div>
+
+      <div class="quote-shell">
+        <div class="quote-card">
+          <div class="card-heading">
+            <div><span class="step">01</span><h2>Where’s it going?</h2></div>
+            <p>Get an instant delivery estimate</p>
+          </div>
+
+          <form id="quoteForm">
+            <div class="route-fields">
+              <span class="route-line" aria-hidden="true"></span>
+              <label class="field route-field">
+                <span class="route-dot pickup" aria-hidden="true"></span>
+                <span class="field-label">Pickup state</span>
+                <select id="origin" required><option value="">Select state</option></select>
+              </label>
+              <label class="field route-field">
+                <span class="route-dot dropoff" aria-hidden="true"></span>
+                <span class="field-label">Delivery state</span>
+                <select id="destination" required><option value="">Select state</option></select>
+              </label>
+              <button class="swap-button" type="button" id="swapRoute" aria-label="Swap pickup and delivery states">⇅</button>
+            </div>
+
+            <fieldset>
+              <legend>Package size</legend>
+              <div class="size-options">
+                <label><input type="radio" name="size" value="small" checked><span><b>Small</b><small>Shoes, books</small></span></label>
+                <label><input type="radio" name="size" value="medium"><span><b>Medium</b><small>Small appliance</small></span></label>
+                <label><input type="radio" name="size" value="large"><span><b>Large</b><small>Bulky item</small></span></label>
+              </div>
+            </fieldset>
+
+            <div class="dimensions">
+              <label class="field"><span class="field-label">Weight</span><span class="input-unit"><input id="weight" type="number" min="0.1" max="100" step="0.1" value="1" required><i>kg</i></span></label>
+              <label class="field"><span class="field-label">Length</span><span class="input-unit"><input id="length" type="number" min="1" max="200" value="20" required><i>cm</i></span></label>
+              <label class="field"><span class="field-label">Width</span><span class="input-unit"><input id="width" type="number" min="1" max="200" value="15" required><i>cm</i></span></label>
+              <label class="field"><span class="field-label">Height</span><span class="input-unit"><input id="height" type="number" min="1" max="200" value="10" required><i>cm</i></span></label>
+            </div>
+
+            <p class="form-error" id="formError" role="alert"></p>
+            <button class="estimate-button" type="submit"><span>Calculate estimate</span><b aria-hidden="true">→</b></button>
+          </form>
+        </div>
+
+        <aside class="result-card" id="resultCard" aria-live="polite">
+          <div class="result-top"><span>Estimated delivery</span><button type="button" id="closeResult" aria-label="Close estimate">×</button></div>
+          <div class="price" id="estimatePrice">₦3,000</div>
+          <p id="estimateRoute">Lagos → Ogun</p>
+          <div class="result-details">
+            <div><span>Package</span><b id="estimatePackage">Small · 1 kg</b></div>
+            <div><span>Est. arrival</span><b id="estimateTime">1–2 business days</b></div>
+          </div>
+          <p class="disclaimer">Demo estimate only. Final pricing may vary after pickup inspection.</p>
+          <button class="done-button" id="doneButton" type="button">Done</button>
+        </aside>
+      </div>
+    </section>
+
+    <section class="how-it-works" aria-labelledby="howTitle">
+      <div><p class="eyebrow"><span></span> How it works</p><h2 id="howTitle">From here to there,<br>without the guesswork.</h2></div>
+      <ol>
+        <li><span>01</span><div><h3>Tell us the route</h3><p>Choose the pickup and destination states.</p></div></li>
+        <li><span>02</span><div><h3>Size your package</h3><p>Add basic measurements so the estimate stays realistic.</p></div></li>
+        <li><span>03</span><div><h3>See your estimate</h3><p>Get a clear demo price in naira, instantly.</p></div></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer><a class="brand footer-brand" href="#"><span class="brand-mark">K</span><span>kyte</span></a><p>Simple logistics across Nigeria.</p><span>Demo experience · 2026</span></footer>
+  <script src="app.js"></script>
+</body>
+</html>
