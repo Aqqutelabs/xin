@@ -53,3 +53,5 @@ uploads/**
 # Archive exports should never be committed.
 *.zip
 *.ZIP
+
+/os/
