@@ -43,6 +43,16 @@ function home_icon(string $name): string {
  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;450;500;600;650;700;750;800&display=swap" rel="stylesheet">
  <link rel="stylesheet" href="assets/css/ember-tokens.css"><link rel="stylesheet" href="assets/css/brand.css">
  <link rel="stylesheet" href="assets/css/home.css?v=<?= filemtime(__DIR__.'/assets/css/home.css') ?>">
+ <link rel="stylesheet" href="assets/css/home-ask.css?v=<?= filemtime(__DIR__.'/assets/css/home-ask.css') ?>">
+ <script>
+ document.addEventListener('DOMContentLoaded', () => {
+   if (!('IntersectionObserver' in window)) return;
+   const observer = new IntersectionObserver(([entry]) => {
+     entry.target.classList.toggle('ha-visible', entry.isIntersecting);
+   });
+   observer.observe(document.getElementById('ask'));
+ });
+ </script>
  <script src="assets/js/home.js?v=<?= filemtime(__DIR__.'/assets/js/home.js') ?>" defer></script>
  <?php require __DIR__ . '/includes/google-analytics.php'; ?>
 </head>
@@ -121,6 +131,7 @@ function home_icon(string $name): string {
  </div></div>
  <div class="short-link-note"><?= home_icon('link') ?><strong>Shorter links. Easier sharing.</strong><p>Turn long web addresses into clean xin.ng links for messages, campaigns and documents.</p><span>xin.ng/your-next-thing ↗</span></div></div>
 </section>
+<?php require __DIR__.'/includes/home-ask.php'; ?>
 <section class="section qr-section" id="qr"><div class="wrap split"><div><p class="eyebrow">MEET XINNG QR</p><h2>Turn any web link<br>into a QR code.</h2><p class="body-large">Create a scannable code for your Xinng Page, website, online menu or registration form.</p><p>Paste your destination URL, generate your QR code and preview it. Download it as a PNG image or an SVG file for print. When someone scans the code with their phone camera, it opens your link.</p><div class="qr-uses"><span><?= home_icon('check') ?> Business cards & introductions</span><span><?= home_icon('check') ?> Packaging & storefronts</span><span><?= home_icon('check') ?> Events, presentations & print</span></div></div>
  <div class="qr-generator"><div class="generator-heading"><span class="icon-tile"><?= home_icon('qr') ?></span><div><h3>Create your QR code</h3><p>Paste the web link you want people to open.</p></div></div><form action="create_qr.php" method="post" data-track-form="qr"><label for="qr-destination">Destination URL</label><input id="qr-destination" type="url" name="destination" placeholder="https://xin.ng/yourname" required><input type="hidden" name="qr_type" value="Website"><input type="hidden" name="style" value="Standard"><?php if ($qrError): ?><p class="form-error" role="alert"><?= e($qrError) ?></p><?php endif; ?><button class="button" type="submit">Create a QR code <?= home_icon('arrow') ?></button></form><div class="generator-note"><?= home_icon('qr') ?><p>Preview and download your QR code as PNG or SVG.<br>No account needed. Sign up to save it to your account.</p></div></div>
 </div></section>

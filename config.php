@@ -692,6 +692,7 @@ function xinng_api_token_user_id(PDO $pdo, string $token): ?int {
 
 function xinng_reserved_back_halves(): array {
 	return [
+		'ask',
 		'login', 'signin', 'sign-in', 'register', 'signup', 'sign-up',
 		'dashboard', 'admin', 'api', 'settings', 'links', 'qr', 'qrcodes',
 		'insights', 'account', 'billing', 'support', 'help', 'logout',

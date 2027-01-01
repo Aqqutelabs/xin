@@ -16,7 +16,7 @@ $sidebarUserId = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT) ?
 $sidebarPdo = isset($pdo) && $pdo instanceof PDO ? $pdo : null;
 $sidebarRole = xinng_workspace_navigation_role($sidebarPdo, $sidebarUserId, $sidebarUserName);
 $sidebarItems = xinng_workspace_navigation_items($sidebarRole);
-$sidebarSections = ['Dashboard' => ['overview'], 'Channels' => ['links', 'pages', 'qr'], 'Tools' => ['insights'], 'Finance' => ['credits']];
+$sidebarSections = ['Dashboard' => ['overview', 'ask'], 'Channels' => ['links', 'pages', 'qr'], 'Tools' => ['insights'], 'Finance' => ['credits']];
 $sidebarPageChildren = ['events', 'ai'];
 $sidebarWalletChildren = ['plans'];
 ?>

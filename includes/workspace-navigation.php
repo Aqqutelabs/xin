@@ -14,6 +14,7 @@ function xinng_workspace_navigation_items(?string $organizationRole = null): arr
 
     return [
         'overview' => ['section' => 'Dashboard', 'href' => 'dashboard.php', 'icon' => 'fa-solid fa-house', 'label' => 'Den', 'visible' => true],
+        'ask' => ['section' => 'Dashboard', 'href' => 'ask', 'icon' => 'fa-regular fa-comment-dots', 'label' => 'Ask', 'visible' => $allows(null, true)],
         'links' => ['section' => 'Channels', 'href' => 'short_links.php', 'icon' => 'fa-solid fa-link', 'label' => 'Short Links', 'visible' => $allows(null, true)],
         'pages' => ['section' => 'Channels', 'href' => 'pages.php', 'icon' => 'fa-regular fa-file-lines', 'label' => 'Pages', 'visible' => $allows('presence.view', true)],
         'events' => ['section' => 'Pages', 'href' => 'events.php', 'icon' => 'fa-solid fa-calendar-days', 'label' => 'Events', 'visible' => $allows('events.view', true), 'parent' => 'pages'],
