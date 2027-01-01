@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     while (true) {
                         $check->execute([$slug, $slug, $slug]);
                         $cnt = (int)$check->fetchColumn();
-                        if ($cnt === 0) {
+                        if ($cnt === 0 && !in_array($slug, xinng_reserved_back_halves(), true)) {
                             break;
                         }
                         $i++;
@@ -221,7 +221,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     let last = '';
     let timer = null;
-    const reserved = ['login','signin','sign-in','register','signup','sign-up','dashboard','admin','api','settings','links','qr','qrcodes','insights','account','billing','support','help','logout','assets','data','uploads','includes','actions','controllers','page','pages','profile','profiles','u','l','tools','teleprompter','color-scheme'];
+    const reserved = <?= json_encode(xinng_reserved_back_halves()) ?>;
     function normalize(s){
       const cleaned = (s || '').trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9_-]+/g, '').replace(/^-+|-+$/g, '');
       return cleaned;

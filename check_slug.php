@@ -21,6 +21,11 @@ if ($slug === null) {
     exit;
 }
 
+if (in_array($slug, xinng_reserved_back_halves(), true)) {
+    echo json_encode(['ok' => true, 'slug' => $slug, 'available' => false]);
+    exit;
+}
+
 $pdo = get_db_connection();
 if (!$pdo) {
     echo json_encode(['ok' => false, 'error' => 'db']);

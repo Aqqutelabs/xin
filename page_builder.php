@@ -46,6 +46,8 @@ $state = [
 	'blocks' => $blocks,
 	'branding' => ['hide_xinng_logo' => $canRemoveBranding && !empty($page['hide_xinng_logo'])],
 ];
+$isPersonalHandle = (int)(xinng_personal_page($pdo, $user_id)['id'] ?? 0) === $id;
+$handleUnlock = $isPersonalHandle ? xinng_handle_unlock($pdo, $user_id) : null;
 $publicUrl = xinng_short_url($page['slug']);
 $csrf = csrf_token();
 ?>
@@ -146,7 +148,11 @@ $csrf = csrf_token();
             <label>Description <span id="desc-count">0/80</span></label><input id="page-description" maxlength="80">
           </div>
           <div class="design-card design-card--page">
-            <h2>Page</h2><label>Slug</label><input id="page-slug" maxlength="64">
+            <h2>Page</h2><label for="page-slug"><?= $isPersonalHandle ? 'Xing handle' : 'Slug' ?></label>
+            <input id="page-slug" maxlength="64" <?= $handleUnlock ? 'readonly' : '' ?>>
+            <?php if ($isPersonalHandle): ?>
+              <small><?= $handleUnlock ? 'Next change available '.e($handleUnlock).'.' : 'Your personal page and Ask share this handle. You can change it once every 72 hours. Old links will stop working.' ?></small>
+            <?php endif ?>
             <h3>Themes</h3><div class="theme-row" id="theme-row"></div>
             <h3>Layout</h3><div class="layout-row" id="layout-row"></div>
           </div>
@@ -221,7 +227,7 @@ $csrf = csrf_token();
 
     })();
   </script>
-  <script src="assets/js/page-builder.js?v=20261017-merge-v1"></script>
+  <script src="assets/js/page-builder.js?v=20270101-handle"></script>
   <script src="assets/js/x-share.js"></script>
   <script src="assets/js/preview-pane.js?v=20261019b"></script>
 </body>

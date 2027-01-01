@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/brand.php';
+require_once __DIR__ . '/includes/personal-handle.php';
 require_once __DIR__ . '/includes/rbac.php';
 require_once __DIR__ . '/includes/workspace-navigation.php';
 require_once __DIR__ . '/includes/workspace-search.php';

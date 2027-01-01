@@ -44,7 +44,7 @@
   if ($('#send')) {
     $('#send').onsubmit = async e => {
       e.preventDefault();
-      if (await post($('#send button'), 'send', {body: input.value})) {
+      if (await post($('#send button'), 'send', {body: input.value, recipient: $('#send').dataset.recipient})) {
         $('#send').hidden = true;
         $('#sent').hidden = false;
         input.value = '';
@@ -69,83 +69,8 @@
       document.body.classList.add('ask-icons-offline');
     });
   }
-  const unlock = $('#handle-unlock');
-  if (unlock) {
-    const date = new Date(unlock.dateTime);
-    unlock.textContent = date.toLocaleString();
-    // Refresh the controls at expiry without interrupting an answer in progress.
-    const refreshHandle = () => {
-      if (dialog.open || document.hidden) {
-        (dialog.open ? dialog : document).addEventListener(dialog.open ? 'close' : 'visibilitychange', refreshHandle, {once:true});
-      } else location.reload();
-    };
-    const delay = date.getTime() - Date.now();
-    if (delay > 0 && delay < 2147480000) setTimeout(refreshHandle, delay + 1500);
-  }
-  const form = $('#handle-form');
-  if (form) {
-    const edit = $('#edit-handle');
-    const field = $('#ask-handle');
-    const save = $('#save-handle');
-    const cancel = $('#cancel-handle');
-    const status = $('#handle-status');
-    let pending, version = 0;
-    function feedback(text, available = false) {
-      status.textContent = text;
-      status.dataset.ok = String(available);
-      save.disabled = !available;
-    }
-    function toggle(show) {
-      clearTimeout(pending);
-      version++;
-      form.hidden = !show;
-      edit.setAttribute('aria-expanded', String(show));
-      form.reset();
-      feedback('Use 3–30 letters, numbers, hyphens or underscores.');
-      if (show) field.select();
-      else edit.focus();
-    }
-    edit.onclick = () => toggle(form.hidden);
-    cancel.onclick = () => toggle(false);
-    async function requestHandle(commit, serial) {
-      const handle = field.value.trim().toLowerCase();
-      try {
-        const response = await fetch(location.pathname, {
-          method:'POST',
-          body:new URLSearchParams({token:document.body.dataset.token,handle,
-            action:commit ? 'change_handle' : 'check_handle'})
-        });
-        const result = await response.text();
-        if (serial !== version) return;
-        if (response.ok && result === 'OK') {
-          if (commit) location.reload();
-          else feedback('@' + handle + ' is available.',true);
-        } else feedback(response.status >= 400 && response.status < 500 ? result : 'Refresh and try again.');
-      } catch {
-        if (serial === version) feedback('Check your connection and try again.');
-      } finally {
-        if (commit) field.disabled = cancel.disabled = edit.disabled = false;
-      }
-    }
-    field.oninput = () => {
-      clearTimeout(pending);
-      const serial = ++version;
-      field.value = field.value.toLowerCase();
-      if (field.value.trim().length < 3) return feedback('Enter at least 3 characters.');
-      feedback('Checking availability…');
-      pending = setTimeout(() => requestHandle(false,serial),300);
-    };
-    form.onsubmit = e => {
-      e.preventDefault();
-      if (save.disabled) return;
-      feedback('Saving…');
-      field.disabled = cancel.disabled = edit.disabled = true;
-      requestHandle(true,++version);
-    };
-  }
-
   const link = $('#link');
-  $('#copy').onclick = async () => {
+  if (link) $('#copy').onclick = async () => {
     try {
       await navigator.clipboard.writeText(link.href);
       notify('Link copied!');
@@ -230,7 +155,7 @@
     block(article.querySelector('h2').textContent,687,420);
     block(input.value || 'Your answer…',1250,480);
     ctx.font = 'bold 40px system-ui';
-    ctx.fillText(link.textContent,540,1630,925);
+    if (link) ctx.fillText(link.textContent,540,1630,925);
   }
   Object.entries(themes).forEach(([name,colors]) => {
     const swatch = document.createElement('button');

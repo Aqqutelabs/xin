@@ -328,9 +328,10 @@ $csrf = csrf_token();
         titleSubmit?.click();
       }
     });
-    if (new URLSearchParams(location.search).get('create') === 'event') {
+    const requestedType = new URLSearchParams(location.search).get('create');
+    if (['event','creator'].includes(requestedType)) {
       openTypeModal();
-      setSelectedPageType('event');
+      setSelectedPageType(requestedType);
     }
 
     document.querySelectorAll('.copy-page').forEach(btn => btn.addEventListener('click', async () => {

@@ -784,7 +784,7 @@
       });
       const data = await response.json().catch(() => ({ ok:false, error:'Invalid response' }));
       if (data.ok) { if(data.event)state.event=mergeEvent(data.event);dirty = false; button.textContent = 'Published'; setSaveState('saved','All changes saved'); $('#builder-url-text').textContent = data.public_url.replace(/^https?:\/\//,''); }
-      else { button.disabled = false; button.textContent = 'Try publishing again'; setSaveState('error','Changes were not saved'); console.error(data.error || 'Unable to publish page.'); }
+      else { button.disabled = false; button.textContent = 'Try publishing again'; setSaveState('error',data.error || 'Changes were not saved'); console.error(data.error || 'Unable to publish page.'); }
     } catch (error) {
       button.disabled = false; button.textContent = 'Try publishing again'; setSaveState('error','Changes were not saved'); console.error(error);
     }

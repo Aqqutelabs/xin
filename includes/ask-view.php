@@ -1,4 +1,4 @@
-<?php if (!isset($profile)) exit; ?>
+<?php if (!isset($user)) exit; ?>
 <!doctype html>
 <html lang="en">
 <head>
@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="assets/css/<?= $style ?>.css?v=<?= filemtime(__DIR__."/../assets/css/$style.css") ?>">
 <?php endforeach ?>
 <?php endif ?>
-<script defer src="<?= askHtml($base) ?>/assets/ask.js?v=4"></script>
+<script defer src="<?= askHtml($base) ?>/assets/ask.js?v=5"></script>
 </head>
 <body class="<?= $public?'public':'dashboard-home overview-screen workspace-screen workspace-shell-page' ?>" data-token="<?= askHtml($token) ?>">
 <?php if ($public): ?>
@@ -29,7 +29,7 @@
 <small>@<?= askHtml($handle) ?></small>
 <h1><?= askHtml($name) ?></h1>
 <?php if ($open): ?>
-<form id="send">
+<form id="send" data-recipient="<?= hash_hmac('sha256', (string)$id, $token) ?>">
 <label for="question">Send me an anonymous message</label>
 <div class="field"><textarea required maxlength="240" id="question" placeholder="What have you always wanted to ask?"></textarea><output>0 / 240</output></div>
 <button class="primary">Send anonymously <span>↗</span></button>
@@ -55,35 +55,21 @@ include __DIR__.'/workspace-shell-header.php';
 ?>
 <div class="content"><div class="editor-column ask-inbox">
 <section class="ask-link">
+<?php if ($personal): ?>
 <div>
 <small>YOUR ANONYMOUS LINK</small>
-<div class="ask-address">
 <a id="link" href="<?= askHtml($link) ?>"><?= askHtml(preg_replace('~^https?://~','',$link)) ?></a>
-<?php if (!$unlockTime): ?>
-<button id="edit-handle" aria-controls="handle-form" aria-expanded="false">Edit handle</button>
-<?php endif ?>
-</div>
-<?php if ($unlockTime): ?>
-<p>Next handle change available <time id="handle-unlock" datetime="<?= askHtml($unlockTime) ?>"><?= gmdate('M j, Y H:i',strtotime($unlockTime)) ?> UTC</time>.</p>
-<?php endif ?>
+<a class="handle-page" href="page_builder.php?id=<?= (int)$personal['id'] ?>">Manage Xing handle</a>
 </div>
 <div class="row"><button class="primary" id="copy"><i class="fa-regular fa-copy" aria-hidden="true"></i> Copy link</button><a class="button" href="https://wa.me/?text=<?= rawurlencode('Ask me anything anonymously 💌 '.$link) ?>"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp</a></div>
-<?php if (!$unlockTime): ?>
-<form id="handle-form" hidden>
-<label for="ask-handle">Your Ask handle</label>
-<div class="handle-controls">
-<div class="handle-input"><span>/ask/</span><input id="ask-handle" value="<?= askHtml($profile['handle']) ?>" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="handle-help handle-status" required></div>
-<button class="primary" id="save-handle" disabled>Save handle</button>
-<button type="button" id="cancel-handle">Cancel</button>
-</div>
-<p id="handle-status" role="status"></p>
-<p id="handle-help">You can change your handle once every 72 hours. Previous links will still work.</p>
-</form>
+<?php else: ?>
+<div><h2>Get your Xing link</h2><p>Ask uses the same address as your personal page.</p></div>
+<a class="button" href="pages.php?create=creator">Create personal page</a>
 <?php endif ?>
 </section>
 <div class="row heading"><h2>Inbox</h2><label class="ask-toggle"><input type="checkbox" id="accept" <?= $open?'checked':'' ?>>Accept messages</label></div>
 <?php if (!$messages): ?>
-<section class="panel empty"><div><i class="fa-regular fa-envelope" aria-hidden="true"></i></div><h2><?= $open?'Your first message starts here':'Your inbox is paused' ?></h2><p><?= $open?'Share your link to invite anonymous questions.':'Turn on messages when you’re ready.' ?></p></section>
+<section class="panel empty"><div><i class="fa-regular fa-envelope" aria-hidden="true"></i></div><h2><?= $open?'Your first message starts here':'Your inbox is paused' ?></h2><p><?= !$personal ? 'Create a personal page to get your link.' : ($open?'Share your link to invite anonymous questions.':'Turn on messages when you’re ready.') ?></p></section>
 <?php endif ?>
 <?php foreach ($messages as $m): ?>
 <article class="panel" data-id="<?= (int)$m['id'] ?>">

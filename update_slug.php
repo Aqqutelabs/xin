@@ -16,7 +16,7 @@ xinng_ensure_short_link_tables($pdo);
 xinng_ensure_page_builder_tables($pdo);
 
 // verify ownership
-$stmt = $pdo->prepare('SELECT user_id FROM pages WHERE id = ? LIMIT 1');
+$stmt = $pdo->prepare('SELECT user_id FROM pages WHERE id = ? AND deleted_at IS NULL LIMIT 1');
 $stmt->execute([$page_id]);
 $owner = $stmt->fetchColumn();
 if (!$owner || (int)$owner !== $user_id) { echo json_encode(['ok' => false, 'error' => 'forbidden']); exit; }
@@ -26,11 +26,19 @@ if (!$slugCheck['ok']) { echo json_encode(['ok' => false, 'error' => $slugCheck[
 $new_slug = $slugCheck['slug'];
 
 // update
-$stmt = $pdo->prepare('UPDATE pages SET slug = ?, updated_at = NOW() WHERE id = ?');
+$stmt = $pdo->prepare('UPDATE pages SET slug = ?, updated_at = NOW() WHERE id = ? AND user_id = ? AND deleted_at IS NULL');
 try {
-    $stmt->execute([$new_slug, $page_id]);
+    $before = xinng_begin_page_change($pdo, $user_id);
+    $stmt->execute([$new_slug, $page_id, $user_id]);
+    xinng_check_page_change($pdo, $user_id, $before);
+    $pdo->commit();
     echo json_encode(['ok' => true, 'slug' => $new_slug]);
-} catch (PDOException $e) {
+} catch (XinngHandleCooldown $e) {
+    $pdo->rollBack();
+    http_response_code(429);
+    echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
     error_log($e->getMessage());
     echo json_encode(['ok' => false, 'error' => 'db']);
 }

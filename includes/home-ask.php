@@ -12,7 +12,7 @@
      <strong>✦ Ask</strong>
      <div><small>Anonymous</small>Who’s your<br>secret crush?</div>
      <b>The one who<br>just asked. 👀</b>
-     <span>xin.ng/ask/mia</span>
+     <span>xin.ng/mia/ask</span>
     </div>
     <span class="ha-note ha-top">What’s your biggest ick?</span>
     <span class="ha-note ha-side">Your laugh is<br>my favourite sound.</span>

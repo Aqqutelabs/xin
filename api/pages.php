@@ -456,9 +456,11 @@ try {
 		$title = trim((string)($payload['title'] ?? $defaults['title']));
 		if ($title === '') $title = $defaults['title'];
 		$slug = unique_page_slug($pdo, $payload['slug'] ?? ($title ?: 'page'));
+		$before = xinng_begin_page_change($pdo, $user_id);
 		$stmt = $pdo->prepare('INSERT INTO pages (user_id, page_type, corporate_metadata, slug, title, description, bio, is_published, status, theme, layout, font, title_color, description_color, header_mode, header_color, background_mode, background_color, block_shape, block_shadow, block_color, block_text_color, published_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, "published", ?, ?, "system", "#26282C", "#26282C", "color", ?, "color", ?, "rounded", "soft", ?, ?, NOW(), NOW(), NOW())');
 		$stmt->execute([$user_id, $pageType, json_encode($defaults['corporate'] ?? [], JSON_UNESCAPED_SLASHES), $slug, $title, $defaults['description'], $defaults['description'], $defaults['theme'], $defaults['layout'], $defaults['header_color'], $defaults['background_color'], $defaults['block_color'], $defaults['block_text_color']]);
 		$id = (int)$pdo->lastInsertId();
+		xinng_check_page_change($pdo, $user_id, $before);
 		if ($pageType === 'corporate') {
 			xinng_save_corporate_page_data($pdo, $id, $user_id, sanitize_corporate_metadata($defaults['corporate'] ?? []));
 		}
@@ -468,6 +470,7 @@ try {
 			$stmt->execute([$id, $user_id, $block['type'], $block['title'], $block['description'], $block['destination_url'], $position]);
 		}
 		xinng_ensure_page_qr_code($pdo, $user_id, $id, $title, xinng_short_url($slug));
+		$pdo->commit();
 		echo json_encode(['ok' => true, 'id' => $id, 'slug' => $slug, 'edit_url' => 'page_builder.php?id=' . $id]);
 		exit;
 	}
@@ -499,7 +502,7 @@ try {
 			if ($corporateMetadata['description'] === '') $corporateMetadata['description'] = substr((string)($state['description'] ?? $page['description'] ?? ''), 0, 200);
 		}
 
-		$pdo->beginTransaction();
+		$before = xinng_begin_page_change($pdo, $user_id);
 		$stmt = $pdo->prepare('UPDATE pages SET page_type=?, corporate_metadata=?, slug=?, title=?, description=?, bio=?, profile_image_path=?, profile_image_url=?, theme=?, layout=?, font=?, title_color=?, description_color=?, header_mode=?, header_color=?, header_gradient_start=?, header_gradient_end=?, header_image_path=?, header_fit=?, background_mode=?, background_color=?, background_gradient_start=?, background_gradient_end=?, background_image_path=?, social_icon_style=?, social_placement=?, block_shape=?, block_shadow=?, block_color=?, block_text_color=?, hide_xinng_logo=?, status="published", is_published=1, published_at=NOW(), updated_at=NOW() WHERE id=? AND user_id=?');
 		$stmt->execute([
 			$pageType,
@@ -536,6 +539,7 @@ try {
 			$id,
 			$user_id
 		]);
+		xinng_check_page_change($pdo, $user_id, $before);
 		if ($pageType === 'corporate') {
 			xinng_save_corporate_page_data($pdo, $id, $user_id, $corporateMetadata);
 		}
@@ -567,14 +571,21 @@ try {
 
 	if ($method === 'DELETE') {
 		$id = (int)($payload['id'] ?? 0);
+		$before = xinng_begin_page_change($pdo, $user_id);
 		$stmt = $pdo->prepare('UPDATE pages SET status = "archived", is_published = 0, deleted_at = NOW(), updated_at = NOW() WHERE id = ? AND user_id = ?');
 		$stmt->execute([$id, $user_id]);
+		xinng_check_page_change($pdo, $user_id, $before);
+		$pdo->commit();
 		echo json_encode(['ok' => true]);
 		exit;
 	}
 
 	http_response_code(405);
 	echo json_encode(['ok' => false, 'error' => 'method_not_allowed']);
+} catch (XinngHandleCooldown $e) {
+    $pdo->rollBack();
+    http_response_code(429);
+    echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
 } catch (Throwable $e) {
 	if ($pdo->inTransaction()) $pdo->rollBack();
 	error_log($e->getMessage());
