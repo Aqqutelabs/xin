@@ -140,8 +140,16 @@ if (PHP_VERSION_ID >= 70300) {
 if (!defined('MAILGUN_DOMAIN')) define('MAILGUN_DOMAIN', xinng_env('MAILGUN_DOMAIN'));
 if (!defined('MAILGUN_API_KEY')) define('MAILGUN_API_KEY', xinng_env('MAILGUN_API_KEY'));
 
+function xinng_sendbyte_sandbox(): bool {
+    return str_starts_with(trim(SENDBYTE_API_KEY), 'sk_test_');
+}
+
 function send_mail_sendbyte_api(string $to, string $subject, string $body, bool $isHtml = false, string $idempotencyKey = ''): bool {
 	if (SENDBYTE_API_KEY === '' || SENDBYTE_FROM === '') return false;
+    if (xinng_sendbyte_sandbox()) {
+        error_log('Sendbyte delivery blocked: sandbox key configured. Set a live SENDBYTE_API_KEY.');
+        return false;
+    }
 	if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
 		error_log('Sendbyte refused invalid recipient email');
 		return false;
@@ -267,6 +275,8 @@ function send_mail(string $to, string $subject, string $body, bool $isHtml = fal
 	if (SENDBYTE_API_KEY !== '') {
 		$ok = send_mail_sendbyte_api($to, $subject, $body, $isHtml, $idempotencyKey);
 		if ($ok) return true;
+        // Never turn a sandbox request into a real message through a fallback.
+        if (xinng_sendbyte_sandbox()) return false;
 	}
 
 	// Honour explicitly configured Gmail/SMTP credentials before fallbacks.
@@ -1619,7 +1629,7 @@ function xinng_send_transactional_email(?int $userId, string $email, string $eve
 		return true;
 	}
 	$stmt = $pdo->prepare('UPDATE emails_log SET status = ?, error_message = ? WHERE id = ?');
-	$stmt->execute(['failed', 'send_mail returned false', $logId]);
+	$stmt->execute(['failed', xinng_sendbyte_sandbox() ? 'Sendbyte sandbox key configured; delivery disabled' : 'send_mail returned false', $logId]);
 	return false;
 }
 
@@ -1690,9 +1700,7 @@ function xinng_send_password_reset_email(int $userId, string $email, string $res
 	$body = "Hi,\n\nWe received a request to reset your password.\n\nReset it here:\n{$resetUrl}\n\nThis link will expire in 15 minutes.\nIf you didn't request this, you can ignore this email.\n\n— Xinng Security";
 	$sent = xinng_send_transactional_email($userId, $email, 'password_reset', $subject, $body, false);
 	if ($sent) {
-		$resetPath = (string)(parse_url($resetUrl, PHP_URL_PATH) ?: '/reset_password.php');
-		$resetQuery = (string)(parse_url($resetUrl, PHP_URL_QUERY) ?: '');
-		xinng_create_notification($pdo, $userId, 'security', 'Password reset requested', 'A password reset link was sent to your email address.', $resetPath . ($resetQuery !== '' ? '?' . $resetQuery : ''));
+        xinng_create_notification($pdo, $userId, 'security', 'Password reset requested', 'A password reset link was requested for your account.');
 	}
 	return $sent;
 }

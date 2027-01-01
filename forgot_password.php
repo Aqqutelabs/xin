@@ -3,7 +3,6 @@ require_once __DIR__.'/config.php';
 session_start();
 $errors = [];
 $sent = false;
-$display_link = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
         $errors[] = 'Invalid request.';
@@ -33,10 +32,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $pdo->prepare('DELETE FROM password_resets WHERE user_id = ? OR expires_at < NOW()')->execute([(int)$user['id']]);
                         $ins = $pdo->prepare('INSERT INTO password_resets (user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, NOW())');
                         $ins->execute([(int)$user['id'], $token_hash, $expires]);
-                        $resetUrl = xinng_public_base_url() . '/reset_password.php?token=' . urlencode($token);
+                        $resetUrl = xinng_public_base_url() . '/reset_password?token=' . urlencode($token);
                         $mailOk = xinng_send_password_reset_email((int)$user['id'], $email, $resetUrl);
-                        if (!$mailOk && $APP_ENV !== 'production') {
-                          $display_link = $resetUrl;
+                        if (!$mailOk) {
+                            $pdo->prepare('DELETE FROM password_resets WHERE user_id=? AND token_hash=?')->execute([(int)$user['id'], $token_hash]);
+                            error_log('Password reset email failed. Check emails_log and mail provider settings.');
                         }
                     }
                     xinng_record_auth_event($pdo, 'password_reset_request', 'requested', $user ? (int)$user['id'] : null, $email);
@@ -76,10 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php endforeach; ?>
 
       <?php if ($sent): ?>
-        <div class="notice" role="status">If an account exists for that email, a reset link has been sent.</div>
-        <?php if ($display_link): ?>
-          <div class="small" style="margin-top:8px">Development reset link: <a href="<?= htmlspecialchars($display_link) ?>">Open reset link</a></div>
-        <?php endif; ?>
+        <div class="notice" role="status">If your account is eligible, check your inbox and spam folder for a reset link. If it does not arrive, try again in 15 minutes.</div>
       <?php else: ?>
         <form method="post" class="auth-form" novalidate>
           <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
