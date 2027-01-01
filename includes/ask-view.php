@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $public ? 'Ask '.askHtml($name) : 'Ask · Inbox' ?></title>
+<?php require __DIR__ . '/pwa.php'; ?>
 <?php if ($public): ?>
 <link rel="stylesheet" href="<?= askHtml($base) ?>/assets/ask.css">
 <?php else: ?>
@@ -15,7 +16,7 @@
 <link rel="stylesheet" href="assets/css/<?= $style ?>.css?v=<?= filemtime(__DIR__."/../assets/css/$style.css") ?>">
 <?php endforeach ?>
 <?php endif ?>
-<script defer src="<?= askHtml($base) ?>/assets/ask.js?v=3"></script>
+<script defer src="<?= askHtml($base) ?>/assets/ask.js?v=4"></script>
 </head>
 <body class="<?= $public?'public':'dashboard-home overview-screen workspace-screen workspace-shell-page' ?>" data-token="<?= askHtml($token) ?>">
 <?php if ($public): ?>
@@ -56,8 +57,29 @@ include __DIR__.'/workspace-shell-header.php';
 <section class="ask-link">
 <div>
 <small>YOUR ANONYMOUS LINK</small>
-<a id="link" href="<?= askHtml($link) ?>"><?= askHtml(preg_replace('~^https?://~','',$link)) ?></a></div>
+<div class="ask-address">
+<a id="link" href="<?= askHtml($link) ?>"><?= askHtml(preg_replace('~^https?://~','',$link)) ?></a>
+<?php if (!$unlockTime): ?>
+<button id="edit-handle" aria-controls="handle-form" aria-expanded="false">Edit handle</button>
+<?php endif ?>
+</div>
+<?php if ($unlockTime): ?>
+<p>Next handle change available <time id="handle-unlock" datetime="<?= askHtml($unlockTime) ?>"><?= gmdate('M j, Y H:i',strtotime($unlockTime)) ?> UTC</time>.</p>
+<?php endif ?>
+</div>
 <div class="row"><button class="primary" id="copy"><i class="fa-regular fa-copy" aria-hidden="true"></i> Copy link</button><a class="button" href="https://wa.me/?text=<?= rawurlencode('Ask me anything anonymously 💌 '.$link) ?>"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp</a></div>
+<?php if (!$unlockTime): ?>
+<form id="handle-form" hidden>
+<label for="ask-handle">Your Ask handle</label>
+<div class="handle-controls">
+<div class="handle-input"><span>/ask/</span><input id="ask-handle" value="<?= askHtml($profile['handle']) ?>" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="handle-help handle-status" required></div>
+<button class="primary" id="save-handle" disabled>Save handle</button>
+<button type="button" id="cancel-handle">Cancel</button>
+</div>
+<p id="handle-status" role="status"></p>
+<p id="handle-help">You can change your handle once every 72 hours. Previous links will still work.</p>
+</form>
+<?php endif ?>
 </section>
 <div class="row heading"><h2>Inbox</h2><label class="ask-toggle"><input type="checkbox" id="accept" <?= $open?'checked':'' ?>>Accept messages</label></div>
 <?php if (!$messages): ?>

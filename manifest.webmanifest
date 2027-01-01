@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Xinng",
+  "short_name": "Xinng",
+  "description": "A home for you and your business.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#4a1012",
+  "background_color": "#fff9f7",
+  "icons": [
+    {
+      "src": "assets/images/favicon/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/images/favicon/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

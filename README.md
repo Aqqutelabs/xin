@@ -35,6 +35,7 @@ composer install --no-dev --prefer-dist
 - Serve the site over HTTPS. Set `APP_URL` to `https://yourdomain.com`.
 - The app uses the `APP_URL` / `PUBLIC_URL` to build absolute links.
 - In NOWPayments, configure the IPN callback URL as `https://yourdomain.com/nowpayments_ipn.php` and use the same IPN secret as `NOWPAYMENTS_IPN_SECRET`.
+- Xinng can be installed from supported browsers over HTTPS (or localhost). Its service worker caches only a generic offline page; account data and submissions require a connection. Deploy `manifest.webmanifest`, `service-worker.js`, `offline.html`, and the favicon assets together at the app's base path.
 
 6. Mail
 - Use an app password for Gmail (2FA required) or configure a dedicated SMTP/mail provider.

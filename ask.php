@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/config.php';
+require_once __DIR__.'/includes/ask-handles.php';
 session_start();
 header('Cache-Control: private, no-store');
 header('Referrer-Policy: no-referrer');
@@ -33,7 +34,7 @@ function askLimit(string $key, int $limit): void {
 
 $base = rtrim(str_replace('\\','/',dirname($_SERVER['SCRIPT_NAME'])), '/');
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-if (!preg_match('~^'.preg_quote($base,'~').'/ask(?:/([a-z0-9-]+))?/?$~iD', $path, $match))
+if (!preg_match('~^'.preg_quote($base,'~').'/ask(?:/([a-z0-9_-]+))?/?$~iD', $path, $match))
     askFail('Link not found.',404);
 $handle = $match[1] ?? '';
 $public = $handle !== '';
@@ -47,8 +48,14 @@ session_write_close();
 $pdo = get_db_connection();
 if (!$pdo) askFail('Ask is temporarily unavailable.',503);
 if ($public) {
-    if (!preg_match('/-([1-9]\d*)$/D',$handle,$parts)) askFail('Link not found.',404);
-    $id = (int)$parts[1];
+    $owner = askQuery('SELECT user_id FROM ask_handles WHERE handle=?',[strtolower($handle)])->fetchColumn();
+    if ($owner) {
+        $id = (int)$owner;
+    } elseif (preg_match('/-([1-9]\d*)$/D',$handle,$parts)) {
+        $id = (int)$parts[1];
+    } else {
+        askFail('Link not found.',404);
+    }
 }
 $user = askQuery("SELECT name,avatar_url FROM users WHERE id=? AND status='active' AND deleted_at IS NULL",[$id])->fetch();
 if (!$user) askFail('Link not found.',404);
@@ -61,13 +68,20 @@ if (!$profile) {
     askQuery('INSERT IGNORE INTO ask_profiles(user_id,handle) VALUES (?,?)',[$id,$generated]);
     $profile = askQuery('SELECT * FROM ask_profiles WHERE user_id=?',[$id])->fetch();
 }
-if ($public && $handle !== $profile['handle']) askFail('Link not found.',404);
+if ($public && $handle !== $profile['handle']) {
+    if (!$owner) askFail('Link not found.',404);
+    if (in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) {
+        header("Location: $base/ask/".$profile['handle'], true, 302);
+        exit;
+    }
+}
 $link = xinng_public_base_url().'/ask/'.$profile['handle'];
 $open = (bool)$profile['accepting'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!is_string($_POST['token'] ?? null) || !verify_csrf_token($_POST['token']))
         askFail('Refresh the page and try again.',403);
     $action = $_POST['action'] ?? '';
+    if (!$public && in_array($action, ['check_handle', 'change_handle'], true)) askChangeHandle($id, $action === 'change_handle');
     $body = is_string($_POST['body'] ?? null) ? trim($_POST['body']) : '';
     if ($public || $action === 'answer') {
         if (!mb_check_encoding($body,'UTF-8') || mb_strlen($body)>240 || !preg_match('/[^\s\p{C}]/u',$body))
@@ -103,6 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit('OK');
 }
 if (!$public) {
+    $unlockTime = askUnlockTime($id);
     $before = filter_input(INPUT_GET,'before',FILTER_VALIDATE_INT) ?: PHP_INT_MAX;
     $messages = askQuery('SELECT * FROM ask_messages WHERE recipient=? AND reported_at IS NULL AND id<? ORDER BY id DESC LIMIT 31',[$id,$before])->fetchAll();
     $more = count($messages)>30;
