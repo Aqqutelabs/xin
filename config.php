@@ -41,6 +41,9 @@ function xinng_env(string $name, string $fallback = ''): string {
 	return $fallback;
 }
 
+require_once __DIR__ . '/includes/features.php';
+xinng_guard_request();
+
 require_once __DIR__ . '/includes/platform-services.php';
 
 // QR Link Manager Configuration
@@ -1676,7 +1679,7 @@ function xinng_send_welcome_email(int $userId, string $email, string $name): boo
 	$firstName = trim(explode(' ', trim($name))[0]);
 	if ($firstName === '') $firstName = 'there';
 	$subject = 'Welcome to Xinng 🚀';
-	$dashboardLink = xinng_public_base_url() . '/dashboard.php';
+	$dashboardLink = xinng_public_base_url() . '/' . xinng_start_page();
 	$body = "Hi {$firstName},\n\n" .
 		"Welcome to Xinng!\n" .
 		"Your account has been successfully created.\n\n" .
@@ -1688,7 +1691,10 @@ function xinng_send_welcome_email(int $userId, string $email, string $name): boo
 		"Get started here:\n{$dashboardLink}\n\n" .
 		"If you have any questions, we're here to help.\n\n" .
 		"— The Xinng Team";
-	$sent = xinng_send_transactional_email($userId, $email, 'account_created', $subject, $body, false);
+    if (!xinng_full_mode()) {
+        $body = "Hi {$firstName},\n\nWelcome to Xing! Share your Ask link to receive anonymous messages and turn your answers into story cards.\n\nOpen your inbox: " . xinng_public_base_url() . '/ask';
+    }
+    $sent = xinng_send_transactional_email($userId, $email, 'account_created', $subject, $body, false);
 	try { xinng_create_notification($pdo, $userId, 'account', 'Welcome to Xinng', 'Your account is ready. Create your first QR code, short link, or page.', 'dashboard.php'); } catch (Throwable $e) { error_log('Welcome notification failed: ' . $e->getMessage()); }
 	return $sent;
 }

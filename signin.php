@@ -73,8 +73,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               $device = 'Web browser';
               $location = 'Current session';
               $time = date('Y-m-d H:i:s');
-              $redirect = 'dashboard.php';
-              if (!empty($_SESSION['pending_qr'])) {
+              $redirect = xinng_start_page();
+              if (xinng_feature('qr') && !empty($_SESSION['pending_qr'])) {
                 xinng_auth_trace('pending_qr.persist.start');
                 $savedId = xinng_persist_pending_qr($pdo, $_SESSION['pending_qr'], (int)$user['id']);
                 if ($savedId > 0) $_SESSION['pending_qr']['saved_qr_id'] = $savedId;

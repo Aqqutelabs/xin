@@ -14,6 +14,7 @@ function initials3(string $name): string { return strtoupper(substr(preg_replace
 $stmt = $pdo->prepare('SELECT * FROM pages WHERE id = ? AND user_id = ? AND deleted_at IS NULL LIMIT 1');
 $stmt->execute([$id, $user_id]);
 $page = $stmt->fetch();
+if ($page && $page['page_type'] === 'event' && !xinng_feature('events')) xinng_unavailable();
 if (!$page) { http_response_code(404); echo 'Page not found'; exit; }
 $stmt = $pdo->prepare('SELECT * FROM page_blocks WHERE page_id = ? AND deleted_at IS NULL ORDER BY position ASC, id ASC');
 $stmt->execute([$id]);
@@ -70,7 +71,7 @@ $csrf = csrf_token();
       <div class="builder-url"><i class="fa-solid fa-link"></i><strong id="builder-url-text"><?= e(str_replace(['http://','https://'], '', $publicUrl)) ?></strong><button id="copy-page-url" type="button"><i class="fa-regular fa-copy"></i></button></div>
     </div>
     <div class="builder-actions">
-      <a class="small-btn builder-ai-link" href="ai_page.php"><i class="fa-solid fa-wand-magic-sparkles"></i> AI builder</a>
+<?php if (xinng_route_enabled('ai_page.php')): ?>      <a class="small-btn builder-ai-link" href="ai_page.php"><i class="fa-solid fa-wand-magic-sparkles"></i> AI builder</a><?php endif ?>
       <div class="builder-icon-actions" aria-label="Page tools">
         <button class="small-btn" type="button" aria-label="More page tools"><i class="fa-solid fa-ellipsis"></i></button>
         <a class="small-btn" href="<?= e($publicUrl) ?>" target="_blank" rel="noopener" aria-label="Open public page"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
@@ -84,16 +85,16 @@ $csrf = csrf_token();
   </header>
   <main class="builder-shell">
     <aside class="builder-global-nav" aria-label="Workspace navigation">
-      <a href="short_links.php"><i class="fa-solid fa-link"></i><span>Short Links</span></a>
+<?php if (xinng_route_enabled('short_links.php')): ?>      <a href="short_links.php"><i class="fa-solid fa-link"></i><span>Short Links</span></a><?php endif ?>
       <div class="builder-page-nav-group">
         <a class="<?= ($page['page_type'] ?? '') === 'event' ? 'has-active-child' : 'active' ?>" href="pages.php"><i class="fa-regular fa-file-lines"></i><span>Pages</span></a>
         <div class="builder-page-nav-children" role="group" aria-label="Pages">
-          <a class="<?= ($page['page_type'] ?? '') === 'event' ? 'active' : '' ?>" href="events.php"><i class="fa-solid fa-calendar-days"></i><span>Events</span></a>
-          <a href="ai_page.php"><i class="fa-solid fa-wand-magic-sparkles"></i><span>AI Page Builder</span></a>
+<?php if (xinng_route_enabled('events.php')): ?>          <a class="<?= ($page['page_type'] ?? '') === 'event' ? 'active' : '' ?>" href="events.php"><i class="fa-solid fa-calendar-days"></i><span>Events</span></a><?php endif ?>
+<?php if (xinng_route_enabled('ai_page.php')): ?>          <a href="ai_page.php"><i class="fa-solid fa-wand-magic-sparkles"></i><span>AI Page Builder</span></a><?php endif ?>
         </div>
       </div>
-      <a href="qr_codes.php"><i class="fa-solid fa-qrcode"></i><span>QR Codes</span></a>
-      <a href="insights.php"><i class="fa-solid fa-chart-line"></i><span>Insights</span></a>
+<?php if (xinng_route_enabled('qr_codes.php')): ?>      <a href="qr_codes.php"><i class="fa-solid fa-qrcode"></i><span>QR Codes</span></a><?php endif ?>
+<?php if (xinng_route_enabled('insights.php')): ?>      <a href="insights.php"><i class="fa-solid fa-chart-line"></i><span>Insights</span></a><?php endif ?>
     </aside>
     <section class="builder-workspace">
       <nav class="builder-tabs">

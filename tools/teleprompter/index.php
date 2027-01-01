@@ -1,6 +1,7 @@
 <?php
+require_once __DIR__ . '/../../config.php';
 require_once __DIR__ . "/../../includes/brand.php";
-// Deliberately independent of config.php: guests and offline use need no database.
+// The feature gate loads configuration without opening a database connection.
 $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/tools/teleprompter/index.php');
 $base = preg_replace('~/tools/teleprompter/(?:index\.php)?$~', '', $script);
 if ($base === $script) $base = rtrim(dirname($script), '/.');

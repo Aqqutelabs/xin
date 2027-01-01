@@ -1,0 +1,20 @@
+.ask-launch .nav-row{height:auto;flex-wrap:wrap;min-height:76px;gap:16px}
+.ask-launch .launch-links{display:flex;align-items:center;justify-content:flex-end;gap:20px;flex-wrap:wrap;font-size:14px;font-weight:750}
+.ask-launch .home-ask:only-child{min-height:calc(100svh - 76px);display:grid;align-items:center}
+.ask-launch .home-ask:only-child .wrap{padding-block:clamp(38px,6vh,90px)}
+.ask-launch .launch-links a:not(.button):hover{color:var(--red)}
+@media(max-width:800px){
+ .ask-launch .nav-row{min-height:66px;padding-block:10px}
+ .ask-launch .launch-links{gap:12px;font-size:13px}
+ .ask-launch .home-ask:only-child{min-height:calc(100svh - 66px)}
+ .ask-launch .launch-links .button{min-height:40px;padding:10px 14px}
+ .ask-launch .home-ask:only-child .wrap{gap:28px}
+}
+.launch-account{display:flex;align-items:center;gap:10px}
+.launch-account>a{color:#79201e;font-size:14px;text-decoration:none;font-weight:750}
+.launch-menu{position:relative;display:none}
+.launch-menu summary{list-style:none;font:700 14px system-ui;color:#87221f;border:1px solid #e7dedb;padding:10px 14px;border-radius:12px;background:#fff;cursor:pointer}
+.launch-menu nav{position:absolute;z-index:100;right:0;top:calc(100% + 8px);padding:8px;background:white;border:1px solid #e7dedb;border-radius:16px;box-shadow:0 16px 42px #4a10121c;width:220px;max-height:70vh;overflow:auto}
+.launch-menu a{display:block;color:#281b1a;padding:12px 16px;font-size:14px;font-weight:700;text-decoration:none}
+.launch-menu a:hover,.launch-menu a:focus{background:#fff1ec;border-radius:10px}
+@media(max-width:900px){.launch-menu{display:block}.launch-account>a{display:none}.workspace-shell-header:has(.launch-menu[open]){z-index:100!important;overflow:visible}}

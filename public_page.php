@@ -77,6 +77,7 @@ if (empty($page['id']) && !empty($pdo) && $pdo instanceof PDO) {
 	}
 }
 
+if (($page['page_type'] ?? '') === 'event' && !xinng_feature('events')) xinng_unavailable();
 if (empty($page['id'])) {
 	http_response_code(404);
 	echo 'Not found';

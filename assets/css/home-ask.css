@@ -4,8 +4,8 @@
 }
 .home-ask .wrap {display:grid;grid-template-columns:1fr 1fr;align-items:center;padding-block:clamp(64px,7vw,108px)}
 .home-ask .eyebrow {color:#ff938a;text-transform:uppercase;letter-spacing:.16em}
-.home-ask h2 {font-size:min(5.65vw,81px);letter-spacing:-.068em;font-weight:800;line-height:1.02;margin:18px 0 22px}
-.home-ask h2 span {color:#ff8276;background:linear-gradient(110deg,#ffc2ac,#ff635d);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.home-ask :is(h1,h2) {font-size:min(5.65vw,81px);letter-spacing:-.068em;font-weight:800;line-height:1.02;margin:18px 0 22px}
+.home-ask :is(h1,h2) span {color:#ff8276;background:linear-gradient(110deg,#ffc2ac,#ff635d);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 .home-ask .ha-tag {font-size:clamp(20px,2vw,28px);font-weight:750;color:white;letter-spacing:-.04em;margin-bottom:28px}
 .home-ask .button {background:linear-gradient(115deg,#dc3029,#a6151f);box-shadow:0 10px 36px #c92a2438;min-height:54px}
 .home-ask .button:hover {transform:translateY(-3px);filter:brightness(1.1)}
@@ -38,7 +38,7 @@
 @media(max-width:800px){
   .home-ask {background:radial-gradient(ellipse 80% 45% at 55% 72%,#9d191c,#4a1012 53%,transparent),#170e10}
   .home-ask .wrap {grid-template-columns:100%;gap:36px;text-align:center;width:min(92%,520px)}
-  .home-ask h2 {font-size:min(12.35vw,68px)}
+  .home-ask :is(h1,h2) {font-size:min(12.35vw,68px)}
   .home-ask .ha-tag {margin-bottom:18px}
   .home-ask .ha-note {font-size:max(11px,2.75cqw)}
   .home-ask .ha-dragon {left:0}

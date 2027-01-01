@@ -1,5 +1,10 @@
 RewriteEngine On
 
+# Private configuration, editor backups and internal PHP files are not web routes.
+RewriteRule ^(?:\.(?!well-known/)|logs/|data/|tests/|tmp/|services/|migrations/|includes/|docs/|build/|tools/teleprompter/tests\.html|tools/merge-live-dumps|event_public(?:\.php)?$|credit-pricing-component(?:\.php)?$) - [F,NC,L]
+RewriteRule \.sql$ - [F,NC,L]
+RewriteRule ^kyte/(?:dist/)?(?:index\.html)?$ kyte-entry.php [L,NC]
+
 AddType application/manifest+json .webmanifest
 
 # Uploaded payment receipts are private and must only be reviewed through authenticated server-side tools.

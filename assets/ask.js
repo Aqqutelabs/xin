@@ -69,6 +69,73 @@
       document.body.classList.add('ask-icons-offline');
     });
   }
+  const unlock = $('#handle-unlock');
+  if (unlock) unlock.textContent = new Date(unlock.dateTime).toLocaleString();
+  const form = $('#handle-form');
+  if (form) {
+    const edit = $('#edit-handle'), field = $('#xing-handle');
+    const save = $('#save-handle'), cancel = $('#cancel-handle');
+    const status = $('#handle-status');
+    let timeout, revision = 0;
+    function feedback(text, available = false) {
+      status.textContent = text;
+      status.dataset.ok = String(available);
+      save.disabled = !available;
+    }
+    function toggle(show) {
+      revision++;
+      clearTimeout(timeout);
+      form.reset();
+      form.hidden = !show;
+      edit.setAttribute('aria-expanded', String(show));
+      feedback('');
+      if (show) { field.focus(); field.select(); }
+      else edit.focus();
+    }
+    edit.onclick = () => toggle(form.hidden);
+    cancel.onclick = () => toggle(false);
+    form.onkeydown = event => {
+      if (event.key === 'Escape' && !cancel.disabled) toggle(false);
+    };
+    field.oninput = () => {
+      clearTimeout(timeout);
+      const serial = ++revision;
+      field.value = field.value.toLowerCase();
+      const slug = field.value;
+      if (slug === field.defaultValue) return feedback('This is your current handle.');
+      if (!/^[a-z0-9][a-z0-9_-]{1,62}[a-z0-9]$/.test(slug))
+        return feedback('Use 3?64 letters, numbers, hyphens or underscores. Start and end with a letter or number.');
+      feedback('Checking availability?');
+      timeout = setTimeout(async () => {
+        try {
+          const response = await fetch('check_slug_post.php', {method:'POST', body:new URLSearchParams({slug})});
+          const data = await response.json();
+          if (serial !== revision) return;
+          if (data.available && data.slug === slug) feedback('@' + slug + ' is available.', true);
+          else if (data.error === 'rate_limited') feedback('Too many checks. Try again in a minute.');
+          else feedback(data.error || 'That handle is unavailable.');
+        } catch {
+          if (serial === revision) feedback('Could not check availability. Try again.');
+        }
+      }, 450);
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (save.disabled) return;
+      feedback('Saving?');
+      field.readOnly = cancel.disabled = edit.disabled = true;
+      try {
+        const response = await fetch(form.action, {method:'POST',body:new FormData(form)});
+        const data = await response.json();
+        if (data.ok) return location.reload();
+        feedback(['auth','csrf','forbidden'].includes(data.error) ? 'Refresh the page and sign in again.' :
+          data.error === 'db' ? 'Could not save. Refresh and try again.' : data.error);
+      } catch {
+        feedback('Check your connection and refresh to confirm your handle.');
+      }
+      field.readOnly = cancel.disabled = edit.disabled = false;
+    };
+  }
   const link = $('#link');
   if (link) $('#copy').onclick = async () => {
     try {

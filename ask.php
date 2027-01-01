@@ -61,6 +61,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!is_string($_POST['token'] ?? null) || !verify_csrf_token($_POST['token']))
         askFail('Refresh the page and try again.',403);
     $action = $_POST['action'] ?? '';
+    if (!$public && $action === 'profile') {
+        $display = is_string($_POST['name'] ?? null) ? trim($_POST['name']) : '';
+        if ($display === '' || mb_strlen($display) > 100 || preg_match('/[[:cntrl:]]/', $display))
+            askFail('Enter a display name of up to 100 characters.');
+        askQuery('UPDATE users SET name=?, updated_at=NOW() WHERE id=?', [$display,$id]);
+        $_SESSION['user_name'] = $display;
+        header("Location: $base/ask", true, 303);
+        exit;
+    }
     $body = is_string($_POST['body'] ?? null) ? trim($_POST['body']) : '';
     if ($public || $action === 'answer') {
         if (!mb_check_encoding($body,'UTF-8') || mb_strlen($body)>240 || !preg_match('/[^\s\p{C}]/u',$body))

@@ -2,9 +2,10 @@
  <div class="wrap">
   <div class="ha-copy">
    <p class="eyebrow">Anonymous messaging</p>
-   <h2 id="home-ask-title">Real friends.<br><span>Unfiltered<br>conversations.</span></h2>
+   <?php $askHeading = xinng_feature('home_hero') ? 'h2' : 'h1'; ?>
+   <<?= $askHeading ?> id="home-ask-title">Real friends.<br><span>Unfiltered<br>conversations.</span></<?= $askHeading ?>>
    <p class="ha-tag">Ask. Reveal. Share.</p>
-   <a class="button" href="ask">Get your anonymous link <?= home_icon('arrow') ?></a>
+   <a class="button" href="<?= $isSignedIn ? 'ask' : 'signup' ?>"><?= $isSignedIn ? 'Open your inbox' : 'Get your anonymous link' ?> <?= home_icon('arrow') ?></a>
   </div>
   <div class="ha-scene">
    <div class="ha-stage">
@@ -17,7 +18,7 @@
     <span class="ha-note ha-top">What’s your biggest ick?</span>
     <span class="ha-note ha-side">Your laugh is<br>my favourite sound.</span>
     <span class="ha-note ha-base">Okay, I wrote that song about you.</span>
-    <img class="ha-dragon" src="assets/images/drag-xinng/stare.png" alt="" loading="lazy" decoding="async">
+    <img class="ha-dragon" src="assets/images/drag-xinng/stare.png" alt="" loading="<?= xinng_full_mode() ? 'lazy' : 'eager' ?>" decoding="async">
     <span class="ha-face" aria-hidden="true"><i></i></span>
     <svg class="ha-heart" viewBox="0 0 100 98" aria-hidden="true">
      <defs><radialGradient id="ha-ruby" cx=".34" cy=".25" r=".76">

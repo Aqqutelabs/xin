@@ -3,14 +3,14 @@
  const menu = document.querySelector('.menu-toggle');
  const nav = document.getElementById('main-nav');
  const dropdowns = [...document.querySelectorAll('.product-menu')];
- const closeMenu = () => { menu.setAttribute('aria-expanded', 'false'); nav.classList.remove('is-open'); };
- menu.addEventListener('click', () => { const open = menu.getAttribute('aria-expanded') !== 'true'; menu.setAttribute('aria-expanded', String(open)); nav.classList.toggle('is-open', open); });
- nav.addEventListener('click', event => { if (event.target.closest('a')) { closeMenu(); dropdowns.forEach(item => { item.open = false; }); } });
+ const closeMenu = () => { if (!menu || !nav) return; menu.setAttribute('aria-expanded', 'false'); nav.classList.remove('is-open'); };
+ menu?.addEventListener('click', () => { const open = menu.getAttribute('aria-expanded') !== 'true'; menu.setAttribute('aria-expanded', String(open)); nav.classList.toggle('is-open', open); });
+ nav?.addEventListener('click', event => { if (event.target.closest('a')) { closeMenu(); dropdowns.forEach(item => { item.open = false; }); } });
  document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
   const openDropdown = dropdowns.find(item => item.open);
   if (openDropdown) { openDropdown.open = false; openDropdown.querySelector('summary').focus(); }
-  else if (nav.classList.contains('is-open')) { closeMenu(); menu.focus(); }
+  else if (nav?.classList.contains('is-open')) { closeMenu(); menu.focus(); }
  });
  document.addEventListener('click', event => {
   dropdowns.forEach(item => { if (!item.contains(event.target)) item.open = false; });

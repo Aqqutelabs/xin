@@ -28,7 +28,7 @@ $stmt = $pdo->prepare('SELECT id, user_id, destination_url FROM short_links WHER
 $stmt->execute([$back_half]);
 $shortLink = $stmt->fetch();
 
-if ($shortLink) {
+if ($shortLink && xinng_feature('redirects')) {
 	try {
 		$ip = $_SERVER['REMOTE_ADDR'] ?? '';
 		$ipHash = $ip !== '' ? hash('sha256', $ip) : null;
@@ -49,6 +49,7 @@ if ($shortLink) {
 	exit;
 }
 
+if (!xinng_feature('published_pages')) xinng_unavailable();
 $stmt = $pdo->prepare('SELECT * FROM pages WHERE slug = ? AND is_published = 1 LIMIT 1');
 $stmt->execute([$back_half]);
 $page = $stmt->fetch();

@@ -1,5 +1,9 @@
 <?php
 declare(strict_types=1);
+if (!xinng_full_mode()) {
+    require __DIR__.'/launch-utilities.php';
+    return;
+}
 
 $utilityEscape = static fn ($value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $utilityUserName = trim((string)($_SESSION['user_name'] ?? 'User')) ?: 'User';

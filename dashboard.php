@@ -136,6 +136,12 @@ $nextSetupTask = $incompleteSetupTasks[0] ?? null;
     <main class="main" id="workspace" tabindex="-1">
       <?php $workspaceHeaderTitle = 'Den'; $workspaceHeaderSubtitle = 'Your Xinng activity at a glance.'; include __DIR__ . '/includes/workspace-shell-header.php'; ?>
       <div class="content"><div class="editor-column">
+        <?php if (!xinng_full_mode()): ?>
+        <section class="workspace-welcome"><h2>Welcome back, <?= e($userName) ?></h2><a href="ask">Open inbox</a></section>
+        <div class="quick-action-grid"><?php foreach (xinng_launch_links(true) as $url => $label): ?>
+          <?php if ($url !== 'dashboard'): ?><a class="quick-action" href="<?= e($url) ?>"><strong><?= e($label) ?></strong></a><?php endif ?>
+        <?php endforeach ?></div>
+        <?php else: ?>
         <?php include __DIR__ . '/includes/api-token-notice.php'; ?>
         <?php if ($dbError): ?><div class="notice">Workspace data is temporarily unavailable.</div><?php endif; ?>
         <section class="workspace-welcome" aria-labelledby="welcome-heading"><div><p class="welcome-eyebrow">YOUR XINNG WORKSPACE</p><h2 id="welcome-heading">Welcome back, <?= e($userName) ?>.</h2><p>Manage your links, pages and QR codes from one place.</p></div><a href="insights.php">View insights <span aria-hidden="true">&nearr;</span></a></section>
@@ -174,6 +180,7 @@ $nextSetupTask = $incompleteSetupTasks[0] ?? null;
         </section>
 
         <section class="recent-activity workspace-recent-activity" aria-labelledby="recent-activity-heading"><div class="dashboard-section-heading"><div><span class="eyebrow">RECENT ACTIVITY</span><h2 id="recent-activity-heading">Latest updates</h2></div></div><?php if ($recentActivity): ?><ul><?php foreach ($recentActivity as $activity): ?><li><span><small><?= e($activity['label']) ?></small><a href="<?= e($activity['href']) ?>"><?= e($activity['title']) ?></a></span><time datetime="<?= e($activity['at']) ?>"><?= e(date('M j', strtotime($activity['at']))) ?></time></li><?php endforeach; ?></ul><?php else: ?><p>Recent workspace updates will appear here.</p><?php endif; ?></section>
+        <?php endif ?>
       </div></div>
     </main>
   </div>

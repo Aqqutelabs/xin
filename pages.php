@@ -42,6 +42,7 @@ if ($pdo) {
 	');
 	$stmt->execute([$user_id]);
 	$pages = $stmt->fetchAll();
+    if (!xinng_feature('events')) $pages = array_values(array_filter($pages, fn($p) => $p['page_type'] !== 'event'));
 } else {
 	$dbError = true;
 }
@@ -206,6 +207,7 @@ $csrf = csrf_token();
           <span>Present your organisation, services, team, documents, and contact routes.</span>
           <small>Company profile · Enquiries · Meetings</small>
         </button>
+<?php if (xinng_feature('events')): ?>
         <button class="page-type-option page-type-option--event" type="button" data-page-type="event">
           <span class="page-type-icon"><i class="fa-solid fa-calendar-days"></i></span>
           <span class="page-type-badge">Events</span>
@@ -213,6 +215,7 @@ $csrf = csrf_token();
           <span>Publish event details, ticket options, registration, schedule, and venue information.</span>
           <small>Multiple ticket types · Registration · Check-in</small>
         </button>
+<?php endif ?>
       </div>
       <div class="page-title-form" id="page-title-form">
         <input type="hidden" id="page-type-hidden" name="page_type" value="creator">
@@ -329,7 +332,7 @@ $csrf = csrf_token();
       }
     });
     const requestedType = new URLSearchParams(location.search).get('create');
-    if (['event','creator'].includes(requestedType)) {
+    if (requestedType === 'creator' || (requestedType === 'event' && <?= json_encode(xinng_feature('events')) ?>)) {
       openTypeModal();
       setSelectedPageType(requestedType);
     }

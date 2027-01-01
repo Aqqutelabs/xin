@@ -55,3 +55,6 @@ uploads/**
 *.ZIP
 
 /os/
+
+# Editor backups of local environment secrets
+/.history/.env*

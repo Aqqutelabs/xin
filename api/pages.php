@@ -40,7 +40,9 @@ function page_row(PDO $pdo, array $page): array {
 function load_user_page(PDO $pdo, int $id, int $user_id): ?array {
 	$stmt = $pdo->prepare('SELECT * FROM pages WHERE id = ? AND user_id = ? AND deleted_at IS NULL LIMIT 1');
 	$stmt->execute([$id, $user_id]);
-	return $stmt->fetch() ?: null;
+	$record = $stmt->fetch();
+    if ($record && $record['page_type'] === 'event' && !xinng_feature('events')) return null;
+    return $record ?: null;
 }
 
 function page_analytics_summary(PDO $pdo, int $page_id): array {
@@ -422,8 +424,15 @@ $requestedPageType = $payload['page_type'] ?? $payload['pageType'] ?? $payload['
 if ($method === 'POST' && !empty($payload['_method'])) $method = strtoupper((string)$payload['_method']);
 
 try {
-	if ($method === 'GET') {
+    if (!empty($payload['analytics']) && !xinng_feature('insights')) xinng_unavailable(true);
+    if (!xinng_feature('events')) {
+        $type = $payload['state']['page_type'] ?? $requestedPageType;
+        if (normalize_page_type($type) === 'event' || normalize_page_type($requestedPageType) === 'event') xinng_unavailable(true);
+        if ($method === 'DELETE' && !load_user_page($pdo,(int)($payload['id'] ?? 0),$user_id)) xinng_unavailable(true);
+    }
+    if ($method === 'GET') {
 		if (!empty($_GET['analytics'])) {
+            if (!xinng_feature('insights')) xinng_unavailable(true);
 			$id = (int)($_GET['id'] ?? 0);
 			if ($id <= 0) { http_response_code(400); echo json_encode(['ok' => false, 'error' => 'missing_page_id']); exit; }
 			$page = load_user_page($pdo, $id, $user_id);
@@ -446,7 +455,9 @@ try {
 			ORDER BY p.updated_at DESC, p.id DESC
 		');
 		$stmt->execute([$user_id]);
-		echo json_encode(['ok' => true, 'pages' => $stmt->fetchAll()]);
+		$items = $stmt->fetchAll();
+        if (!xinng_feature('events')) $items = array_values(array_filter($items, fn($p) => $p['page_type'] !== 'event'));
+        echo json_encode(['ok' => true, 'pages' => $items]);
 		exit;
 	}
 

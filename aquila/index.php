@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../config.php';
 
 $capabilities = [
     ['01', 'Data System Design', 'I design complete data pipelines from collection to reporting, including source mapping, data modeling, validation rules, dashboards, and decision workflows.'],

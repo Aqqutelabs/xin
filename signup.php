@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt = $pdo->prepare('INSERT INTO users (uuid, name, email, password_hash, credit_balance, credits_purchased_total, credits_used_total, created_at, updated_at) VALUES (UUID(), ?, ?, ?, 1000, 0, 0, NOW(), NOW())');
                     $stmt->execute([$name, $email, $hash]);
                     $newId = $pdo->lastInsertId();
-                    $apiToken = xinng_issue_api_token($pdo, (int)$newId);
+                    $apiToken = xinng_feature('developer_api') ? xinng_issue_api_token($pdo, (int)$newId) : null;
 
                     $stmt = $pdo->prepare('INSERT INTO credit_transactions (user_id, type, amount, reason, reference, created_at) VALUES (?, "signup_bonus", 1000, "Signup bonus", "signup", NOW())');
                     $stmt->execute([$newId]);
@@ -106,9 +106,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     session_regenerate_id(true);
                     $_SESSION['user_id'] = $newId;
                     $_SESSION['user_name'] = $name;
-                    $_SESSION['new_api_token'] = $apiToken;
+                    if ($apiToken) $_SESSION['new_api_token'] = $apiToken;
 
-                    if (!empty($_SESSION['pending_qr'])) {
+                    if (xinng_feature('qr') && !empty($_SESSION['pending_qr'])) {
                         $savedId = xinng_persist_pending_qr($pdo, $_SESSION['pending_qr'], $newId);
                         if ($savedId > 0) {
                             $_SESSION['pending_qr']['saved_qr_id'] = $savedId;
@@ -117,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         exit;
                     }
 
-                    header('Location: dashboard.php');
+                    header('Location: '.xinng_start_page());
                     exit;
                 } catch (PDOException $e) {
                     if ($pdo && $pdo->inTransaction()) {
@@ -159,8 +159,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <section class="auth-card" aria-labelledby="auth-title">
       <div class="auth-head">
         <a class="xinng-brand xinng-brand--auth" href="<?= e(xinng_public_base_url()) ?>/index.php" aria-label="Xinng home"><img class="xinng-brand__image" src="<?= e(xinng_brand_logo_url(xinng_public_base_url())) ?>" alt="Xinng" width="1736" height="906"></a>
-        <h1 id="auth-title">Your home starts here.</h1>
-        <p class="small">Create your account and make room for what you do.</p>
+        <h1 id="auth-title"><?= xinng_full_mode() ? 'Your home starts here.' : 'Get your Ask link.' ?></h1>
+        <p class="small"><?= xinng_full_mode() ? 'Create your account and make room for what you do.' : 'Choose your Xing handle to start receiving anonymous messages.' ?></p>
       </div>
 
       <?php foreach ($errors as $err): ?>

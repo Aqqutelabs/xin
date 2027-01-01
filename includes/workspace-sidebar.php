@@ -14,11 +14,21 @@ foreach (array_slice($sidebarWords, 0, 2) as $sidebarWord) {
 $sidebarInitials = strtoupper($sidebarInitials ?: substr($sidebarUserName, 0, 2));
 $sidebarUserId = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT) ?: null;
 $sidebarPdo = isset($pdo) && $pdo instanceof PDO ? $pdo : null;
-$sidebarRole = xinng_workspace_navigation_role($sidebarPdo, $sidebarUserId, $sidebarUserName);
+$sidebarRole = xinng_full_mode() ? xinng_workspace_navigation_role($sidebarPdo, $sidebarUserId, $sidebarUserName) : null;
 $sidebarItems = xinng_workspace_navigation_items($sidebarRole);
 $sidebarSections = ['Dashboard' => ['overview', 'ask'], 'Channels' => ['links', 'pages', 'qr'], 'Tools' => ['insights'], 'Finance' => ['credits']];
 $sidebarPageChildren = ['events', 'ai'];
 $sidebarWalletChildren = ['plans'];
+if (!xinng_full_mode()) {
+    $sidebarBottom = $sidebarPageChildren = $sidebarWalletChildren = [];
+    $sidebarItems = [];
+    $icons = ['Inbox'=>'inbox', 'My link'=>'link', 'Profile'=>'user', 'Sign out'=>'arrow-right-from-bracket'];
+    foreach (xinng_launch_links(true) as $href => $label) {
+        $key = $href === 'ask' && empty($_GET['profile']) ? 'ask' : ($href === 'ask?profile=1' && !empty($_GET['profile']) ? 'ask' : $label);
+        $sidebarItems[$key] = ['href'=>$href, 'label'=>$label, 'visible'=>true, 'icon'=>'fa-solid fa-'.($icons[$label] ?? 'circle-dot')];
+    }
+    $sidebarSections = ['Dashboard'=>array_keys($sidebarItems)];
+}
 ?>
 <style>
 .workspace-sidebar .nav-subitems{margin:0 0 7px 20px;padding-left:10px;border-left:1px solid #e2d4cf}
